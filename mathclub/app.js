@@ -588,10 +588,15 @@ class MathClubApp {
         // Render stacked vertical equation
         if (problem.right === null) {
             // Counting mode for Age 4
+            this.dom.stackBottom.parentElement.hidden = false;
             this.dom.stackTop.textContent = problem.visualHelper ? problem.visualHelper.emoji : "⭐";
             this.dom.stackOp.textContent = "";
             this.dom.stackBottom.textContent = "Count";
+        } else if (problem.operator === "^") {
+            this.dom.stackTop.innerHTML = `${problem.left}<sup class="stack-exp">${problem.right}</sup>`;
+            this.dom.stackBottom.parentElement.hidden = true;
         } else {
+            this.dom.stackBottom.parentElement.hidden = false;
             this.dom.stackTop.textContent = String(problem.left);
             this.dom.stackOp.textContent = problem.operator;
             this.dom.stackBottom.textContent = String(problem.right);

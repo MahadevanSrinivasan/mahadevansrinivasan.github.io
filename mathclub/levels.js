@@ -137,6 +137,13 @@ const AGE_PROFILES = {
                 badge: "Exact Facts",
                 operation: "div_mental",
                 description: "Clean whole-number division facts & quotients."
+            },
+            {
+                id: "powers_of_2",
+                title: "Powers of 2 (n²)",
+                badge: "1² – 90²",
+                operation: "powers_of_2",
+                description: "Square numbers (power of 2) for 1–20, 25, 30, 40, 50, 70, 80, and 90."
             }
         ],
         moreDecks: [
@@ -205,6 +212,12 @@ const AGE_PROFILES = {
                 formula: "25 × 25  →  (2 × 3) | 25  =  625",
                 body: "Take the tens digit (2), multiply it by the next higher number (2 × 3 = 6), and stick 25 on the end → 625!",
                 practiceDeckId: "squares_5"
+            },
+            {
+                title: "7. Powers of 2 / Squares (1²–20² & Tens)",
+                formula: "30² = 3² × 100 = 900  •  15² = (1 × 2) | 25 = 225",
+                body: "Squaring a number (n²) means multiplying it by itself! For tens like 40² or 80², square the front digit and add two 0s (80² = 6400). For numbers ending in 5, multiply the tens digit by the next number up and attach 25!",
+                practiceDeckId: "powers_of_2"
             }
         ]
     },
@@ -718,6 +731,26 @@ class MathGenerator {
                 break;
             }
 
+            case "powers_of_2": {
+                const pool = tier === 1
+                    ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50, 70, 80, 90]
+                    : [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50, 70, 80, 90];
+                left = pool[Math.floor(Math.random() * pool.length)];
+                right = 2;
+                opSymbol = "^";
+                answer = left * left;
+                if (left % 10 === 0) {
+                    const d = left / 10;
+                    hintText = `Tens Square Trick: ${d}² = ${d * d}, then add two 0s → ${answer}`;
+                } else if (left % 10 === 5 && left >= 15) {
+                    const t = Math.floor(left / 10);
+                    hintText = `Ends in 5 Trick: (${t} × ${t + 1} = ${t * (t + 1)}) with 25 on the end = ${answer}`;
+                } else {
+                    hintText = `Square fact: ${left}² = ${left} × ${left} = ${answer}`;
+                }
+                break;
+            }
+
             case "div_mental": {
                 const maxDiv = tier === 1 ? 9 : (tier === 2 ? 12 : 15);
                 const maxQuot = tier === 1 ? 10 : (tier === 2 ? 13 : 19);
@@ -808,7 +841,9 @@ class MathGenerator {
             answer,
             visualHelper,
             hintText,
-            questionString: right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `
+            questionString: opSymbol === "^"
+                ? `${left}² = `
+                : (right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `)
         };
     }
 }
