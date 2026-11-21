@@ -993,6 +993,16 @@
   };
 
   const STORAGE_KEYS = {
+    score: 'spellbulb_score',
+    streak: 'spellbulb_streak',
+    tier: 'spellbulb_tier',
+    theme: 'spellbulb_theme',
+    customWords: 'spellbulb_custom_words',
+    ageMode: 'spellbulb_age_mode',
+    mastery: 'spellbulb_mastery_v1'
+  };
+
+  const LEGACY_STORAGE_KEYS = {
     score: 'spellingbee_score',
     streak: 'spellingbee_streak',
     tier: 'spellingbee_tier',
@@ -1093,8 +1103,23 @@
   }
 
   // ================= Persistence & URL Params =================
+  function migrateLegacyStorageKeys() {
+    Object.keys(LEGACY_STORAGE_KEYS).forEach((prop) => {
+      const newKey = STORAGE_KEYS[prop];
+      const oldKey = LEGACY_STORAGE_KEYS[prop];
+      if (localStorage.getItem(newKey) === null) {
+        const legacyVal = localStorage.getItem(oldKey);
+        if (legacyVal !== null) {
+          localStorage.setItem(newKey, legacyVal);
+        }
+      }
+    });
+  }
+
   function loadPersistedState() {
     try {
+      migrateLegacyStorageKeys();
+
       const savedScore = parseInt(localStorage.getItem(STORAGE_KEYS.score), 10);
       if (!Number.isNaN(savedScore) && savedScore >= 0) {
         state.score = savedScore;
@@ -1158,7 +1183,7 @@
     if (window.location.protocol === 'file:') return;
     try {
       const payload = Object.assign({
-        spellingbee: {
+        spellbulb: {
           mastery: state.masteryByAge,
           score: state.score,
           streak: state.streak,
@@ -1172,7 +1197,7 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      const srvSpell = data && data.progress && data.progress.spellingbee;
+      const srvSpell = data && data.progress && (data.progress.spellbulb || data.progress.spellingbee);
       if (!srvSpell) return;
 
       if (srvSpell.mastery && typeof srvSpell.mastery === 'object') {
@@ -1970,7 +1995,7 @@
   }
 
   // Expose LCS alignment helper for automated verification
-  window.SpellingBeeApp = {
+  window.SpellBulbApp = {
     computeLcsAlignment,
     getState: () => state
   };
