@@ -32,100 +32,51 @@ We solve this by decomposing the agent into **three cleanly separated layers**:
 
 <div id="pop-arch-diagram" style="border:1px solid #334155;border-radius:12px;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;margin:1.25rem 0;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-    <strong style="font-size:14px;">Zero-LLM Three-Layer Architecture (21,665-Param PPO + GRU)</strong>
-    <span style="font-size:11px;color:#94a3b8;">Headless x86 (24,506×) &amp; Live Raspberry Pi 1 (1×)</span>
+    <strong style="font-size:14px;">Zero-LLM Three-Layer Loop (21,665-Param PPO + GRU)</strong>
+    <span style="font-size:11px;color:#94a3b8;">Headless x86 (1,700×–24,506×) &amp; Live Pi 1 (1×)</span>
   </div>
-  <svg viewBox="0 0 880 640" style="width:100%;height:auto;display:block;background:#020617;border-radius:8px;border:1px solid #1e293b;">
+  <svg viewBox="0 0 920 200" style="width:100%;height:auto;display:block;background:#020617;border-radius:8px;border:1px solid #1e293b;">
     <defs>
       <marker id="pop-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
       </marker>
-      <marker id="pop-arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
-      </marker>
-      <marker id="pop-arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
-      </marker>
-      <marker id="pop-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
-      </marker>
     </defs>
-    <!-- BRAIN Subgraph Container -->
-    <rect x="34" y="334" width="812" height="192" rx="10" fill="#0b1120" stroke="#a855f7" stroke-width="1.6" stroke-dasharray="6 4"/>
-    <text x="50" y="354" fill="#d8b4fe" font-size="11.5" font-weight="600">Zero-LLM Actor-Critic + GRU Brain (21,665 params · 198 KB JSON · ~14 ms pure Python)</text>
-    <!-- Connectors -->
-    <line x1="440" y1="68" x2="440" y2="92" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <path d="M 330 146 L 330 160 L 230 160 L 230 172" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <path d="M 550 146 L 550 160 L 650 160 L 650 172" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <line x1="424" y1="204" x2="454" y2="204" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <path d="M 230 234 L 230 247 L 330 247 L 330 258" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <path d="M 650 234 L 650 247 L 550 247 L 550 258" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
-    <path d="M 440 312 L 440 325 L 173 325 L 173 368" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#pop-arr-purple)"/>
-    <line x1="298" y1="396" x2="328" y2="396" stroke="#c084fc" stroke-width="2" marker-end="url(#pop-arr-purple)"/>
-    <line x1="550" y1="396" x2="578" y2="396" stroke="#c084fc" stroke-width="2" marker-end="url(#pop-arr-purple)"/>
-    <line x1="173" y1="422" x2="173" y2="448" stroke="#c084fc" stroke-width="2" marker-end="url(#pop-arr-purple)"/>
-    <path d="M 665 422 L 665 436 L 360 436 L 360 448" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#pop-arr-purple)"/>
-    <path d="M 440 422 L 440 442 L 580 442 L 580 448" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#pop-arr-amber)"/>
-    <line x1="740" y1="422" x2="740" y2="448" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#pop-arr-amber)"/>
-    <path d="M 248 508 L 248 538 L 157 538 L 157 554" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#pop-arr-green)"/>
-    <line x1="270" y1="586" x2="300" y2="586" stroke="#10b981" stroke-width="2" marker-end="url(#pop-arr-green)"/>
-    <line x1="604" y1="586" x2="634" y2="586" stroke="#10b981" stroke-width="2" marker-end="url(#pop-arr-green)"/>
-    <path d="M 836 586 L 864 586 L 864 42 L 722 42" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#pop-arr)"/>
-    <text x="858" y="315" fill="#7dd3fc" font-size="10" transform="rotate(-90 858 315)" text-anchor="middle">12 Hz Physics Step Feedback Loop</text>
+    <!-- Forward connectors -->
+    <line x1="192" y1="68" x2="250" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
+    <text x="221" y="48" text-anchor="middle" fill="#7dd3fc" font-size="9.5">Read-only</text>
+    <text x="221" y="60" text-anchor="middle" fill="#7dd3fc" font-size="9.5">room state</text>
+    <line x1="428" y1="68" x2="486" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
+    <text x="457" y="48" text-anchor="middle" fill="#d8b4fe" font-size="9.5">30 relational</text>
+    <text x="457" y="60" text-anchor="middle" fill="#d8b4fe" font-size="9.5">features</text>
+    <line x1="664" y1="68" x2="722" y2="68" stroke="#38bdf8" stroke-width="2" marker-end="url(#pop-arr)"/>
+    <text x="693" y="48" text-anchor="middle" fill="#6ee7b7" font-size="9.5">Chosen</text>
+    <text x="693" y="60" text-anchor="middle" fill="#6ee7b7" font-size="9.5">room goal</text>
+    <!-- Feedback loop -->
+    <path d="M 814 112 L 814 162 L 104 162 L 104 114" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#pop-arr)"/>
+    <rect x="305" y="150" width="308" height="22" rx="4" fill="#020617"/>
+    <text x="459" y="165" text-anchor="middle" fill="#93c5fd" font-size="10.5" font-weight="500">Authentic 1989 keys: LEFT, RIGHT, UP, DOWN, SHIFT</text>
     <!-- GAME -->
-    <rect x="160" y="16" width="560" height="52" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
-    <text x="440" y="37" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">SDLPoP 1989 Engine</text>
-    <text x="440" y="55" text-anchor="middle" fill="#93c5fd" font-size="11">Headless x86 at 1,700×–24,506×  OR  Live Raspberry Pi 1 at 1×</text>
-    <!-- STATE -->
-    <rect x="160" y="94" width="560" height="52" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
-    <text x="440" y="115" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Read-Only Room State</text>
-    <text x="440" y="133" text-anchor="middle" fill="#67e8f9" font-size="11">3×10 Tile Grid, Kid, Guard, Gates, Potions, HP, Sword</text>
-    <!-- FOG -->
-    <rect x="36" y="174" width="388" height="60" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
-    <text x="230" y="198" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">SimpleFogMap (Blank-Slate Mental Map)</text>
-    <text x="230" y="218" text-anchor="middle" fill="#67e8f9" font-size="10.5">Visited Rooms, Transitions, Dead Ends, Fatal Pits, Button→Gate</text>
-    <!-- DIJK -->
-    <rect x="456" y="174" width="388" height="60" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
-    <text x="650" y="198" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">Intra-Room Dijkstra</text>
-    <text x="650" y="218" text-anchor="middle" fill="#67e8f9" font-size="10.5">Computes Legal Reachable Goals A(s_t) = {2..5 candidates}</text>
-    <!-- FEAT -->
-    <rect x="150" y="260" width="580" height="52" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-    <text x="440" y="281" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Feature Extractor</text>
-    <text x="440" y="299" text-anchor="middle" fill="#7dd3fc" font-size="11">30 Relational Features per Candidate x_{t,i}  (Zero Level / Room IDs)</text>
-    <!-- ENC -->
-    <rect x="48" y="370" width="250" height="52" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.8"/>
-    <text x="173" y="391" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Shared Candidate Encoder</text>
-    <text x="173" y="409" text-anchor="middle" fill="#d8b4fe" font-size="10.5">30 → 128 (ReLU) → 64 (ReLU)</text>
-    <!-- POOL -->
-    <rect x="330" y="370" width="220" height="52" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.8"/>
-    <text x="440" y="391" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Mean Pool over K Candidates</text>
-    <text x="440" y="409" text-anchor="middle" fill="#d8b4fe" font-size="10.5">Summary Vector m_t (64-dim)</text>
-    <!-- GRU -->
-    <rect x="580" y="370" width="250" height="52" rx="8" fill="#0f172a" stroke="#c084fc" stroke-width="1.8"/>
-    <text x="705" y="391" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Gated Working Memory h_t (32-dim)</text>
-    <text x="705" y="409" text-anchor="middle" fill="#e9d5ff" font-size="10.5">h_t = (1−z)·h_{t−1} + z·tanh(...)</text>
-    <!-- ACT -->
-    <rect x="48" y="450" width="404" height="58" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="2.2"/>
-    <text x="250" y="473" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">Actor Head (Policy)</text>
-    <text x="250" y="493" text-anchor="middle" fill="#d8b4fe" font-size="10.5">[cand_64, h_t_32] → 32 (tanh) → 1 logit per candidate → Softmax</text>
-    <!-- CRIT -->
-    <rect x="494" y="450" width="336" height="58" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4 3"/>
-    <text x="662" y="473" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="600">Critic Head (Training Only)</text>
-    <text x="662" y="493" text-anchor="middle" fill="#fcd34d" font-size="10.5">[pool_64, h_t_32] → 1 scalar V(s_t)</text>
-    <!-- OUT -->
-    <rect x="44" y="556" width="226" height="60" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
-    <text x="157" y="580" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">Selected Room Goal</text>
-    <text x="157" y="599" text-anchor="middle" fill="#6ee7b7" font-size="10.5">GO_LEFT, PRESS_BUTTON, FIGHT</text>
-    <!-- MOTOR -->
-    <rect x="302" y="556" width="302" height="60" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
-    <text x="453" y="580" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">Closed-Loop Motor Skills</text>
-    <text x="453" y="599" text-anchor="middle" fill="#6ee7b7" font-size="10.5">walk, jump, climb, hang, chomper, duel</text>
-    <!-- KEYS -->
-    <rect x="636" y="556" width="200" height="60" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
-    <text x="736" y="580" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">Authentic 1989 Keys</text>
-    <text x="736" y="599" text-anchor="middle" fill="#93c5fd" font-size="10.5">LEFT, RIGHT, UP, DOWN, SHIFT</text>
+    <rect x="16" y="26" width="176" height="84" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
+    <text x="104" y="59" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">1989 SDLPoP Engine</text>
+    <text x="104" y="81" text-anchor="middle" fill="#93c5fd" font-size="10.5">Headless 1,700× or Pi 1×</text>
+    <!-- MAP -->
+    <rect x="252" y="26" width="176" height="84" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+    <text x="340" y="59" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">1. Blank-Slate Map</text>
+    <text x="340" y="81" text-anchor="middle" fill="#67e8f9" font-size="10.5">Fog-of-War + legal goals</text>
+    <!-- BRAIN -->
+    <rect x="488" y="26" width="176" height="84" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="2"/>
+    <text x="576" y="59" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">2. 198 KB RL Brain</text>
+    <text x="576" y="81" text-anchor="middle" fill="#d8b4fe" font-size="10.5">PPO + 32-dim GRU</text>
+    <!-- HANDS -->
+    <rect x="724" y="26" width="180" height="84" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+    <text x="814" y="59" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">3. Motor Skills</text>
+    <text x="814" y="81" text-anchor="middle" fill="#6ee7b7" font-size="10.5">walk, jump, climb, duel</text>
   </svg>
 </div>
+
+1. **Blank-Slate Mental Map (`SimpleFogMap`):** Starts empty every level, records discovered rooms, switches, dead ends, and fatal pits, and uses intra-room pathfinding to list only the `2–5` legal goals currently reachable.
+2. **`198 KB` RL Brain (`PPO + GRU`):** Scores each legal goal using 30 relational features plus a 32-dim cross-room working memory — zero level IDs, zero room IDs, zero LLMs.
+3. **Closed-Loop Motor Skills:** Translates the chosen room goal (`GO_LEFT`, `PRESS_BUTTON`, `FIGHT_GUARD`) into authentic 1989 keyboard presses (`LEFT`, `RIGHT`, `UP`, `DOWN`, `SHIFT`).
 
 **Non-negotiable zero-cheating contract:**
 - **Read-only observation:** On the Pi, `/proc/<pid>/mem` is read-only; in headless C, `pop_get_state()` is strictly read-only. Zero memory writes, zero full-level spoilers.
@@ -154,9 +105,9 @@ Because [SDLPoP](https://github.com/NagyD/SDLPoP) is open-source C, we compiled 
 | Headless Python `step()` *(full `/state` dict)* | **`16,970 ticks/sec`** | **`1,414×`** | **`0.288 s`** |
 | Headless Raw C `step_raw_fast()` | **`294,075 ticks/sec`** | **`24,506×`** | — |
 
-### A Subtle Sim-to-Real Catch: Sprite Hitboxes in `seg004.c`
+### A Fun Sim-to-Real Catch: Sprite Hitboxes
 
-One of the best debugging surprises of the project happened when comparing fast headless (`render_enabled=False`) against real-time rendering (`render_enabled=True`) and the Raspberry Pi. Initially, our headless stub returned `1×1` dummy placeholder surfaces when rendering was disabled. It turned out SDLPoP's C collision code (`set_char_collision()` and `check_chomped_kid()` in `seg004.c`) reads **`surface->w` (the actual PNG sprite width)** to compute Kid's hitbox! A 1-pixel hitbox let Kid slip past Level 4's Room 22 chomper landing in fast headless while getting clipped on real hardware. Because sprites are only loaded **once** in `pop_init()`, decoding the real PNG surfaces unconditionally (while keeping `update_screen` disabled during fast RL) added `0%` physics overhead and restored bit-for-bit hitbox parity.
+Our first headless build skipped loading PNG sprites to save time, which accidentally shrank Kid's hitbox to 1 pixel wide because the 1989 collision engine measures hitbox width directly from the sprite image. Loading the real sprites once at startup added zero physics overhead and restored exact hitbox parity with the Raspberry Pi.
 
 ---
 
