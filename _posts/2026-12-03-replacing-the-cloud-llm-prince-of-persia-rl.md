@@ -119,12 +119,10 @@ To solve multi-room dungeons without any LLM teacher, we designed a compact rela
 
 At every decision point `s_t`, intra-room Dijkstra exposes only the `K_t ∈ {2..5}` **legal reachable goals** `A(s_t)`. Each candidate `a_i ∈ A(s_t)` is encoded into a 30-dimensional vector `x_{t,i} ∈ R^{30}`:
 
-| Group | Dims | Exact Features |
-| :--- | ---: | :--- |
-| **Goal Type One-Hot** | `10` | `GO_LEFT`, `GO_RIGHT`, `GO_UP`, `GO_DOWN`, `PRESS_BUTTON`, `PICKUP_SWORD`, `DRINK_POTION`, `FIGHT_GUARD`, `ENTER_EXIT_DOOR`, `FLEE_GUARD` |
-| **Local Fog-of-War** | `6` | `matches_bfs_target_dir`, `dst_is_unvisited`, `dst_visit_count_log`, `is_uturn`, `room_turns_norm`, `goal_is_blocked` |
-| **Current Room State** | `8` | `have_sword`, `closed_gate_in_room`, `unpressed_button_in_room`, `guard_alive_in_room`, `hp_ratio`, `has_big_life_potion`, `has_small_red_potion`, `has_exit_door_open` |
-| **Cross-Room Multi-Hop** | `6` | `dst_is_known_dead_end`, `dst_leads_to_unvisited_frontier`, `dst_leads_to_landmark`, `edge_fail_or_death_rate`, `in_n_room_cycle`, `dst_entry_hazard` |
+- **Goal Type One-Hot (`10` dims):** `GO_LEFT`, `GO_RIGHT`, `GO_UP`, `GO_DOWN`, `PRESS_BUTTON`, `PICKUP_SWORD`, `DRINK_POTION`, `FIGHT_GUARD`, `ENTER_EXIT_DOOR`, `FLEE_GUARD`
+- **Local Fog-of-War (`6` dims):** `matches_bfs_target_dir`, `dst_is_unvisited`, `dst_visit_count_log`, `is_uturn`, `room_turns_norm`, `goal_is_blocked`
+- **Current Room State (`8` dims):** `have_sword`, `closed_gate_in_room`, `unpressed_button_in_room`, `guard_alive_in_room`, `hp_ratio`, `has_big_life_potion`, `has_small_red_potion`, `has_exit_door_open`
+- **Cross-Room Multi-Hop (`6` dims):** `dst_is_known_dead_end`, `dst_leads_to_unvisited_frontier`, `dst_leads_to_landmark`, `edge_fail_or_death_rate`, `in_n_room_cycle`, `dst_entry_hazard`
 
 **Crucial anti-memorization property:** Level numbers, room IDs, and step timestamps are **never** fed to the network. The model physically cannot index *"Level 2 Room 14"* — it only reasons over relational dungeon structure.
 
