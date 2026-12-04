@@ -111,13 +111,22 @@ Our first headless build skipped loading PNG sprites to save time, which acciden
 
 ---
 
-## 3. The `21,665`-Parameter Zero-LLM Brain (`ActorCriticPolicy`)
+## 3. How the `198 KB` Zero-LLM Brain Works (`Actor-Critic + Gated Working Memory`)
 
-To solve multi-room dungeons without any LLM teacher, we designed a compact relational **Actor-Critic with Gated Working Memory** (`headless/ppo_policy.py`) that runs identically in pure Python stdlib on both x86 and the Raspberry Pi 1.
+Before the equations, here is what each piece of the network actually does in plain English:
+
+- **What is an "Actor-Critic"?** Think of it as two partners sharing the same eyes:
+  - The **Actor** holds the controller — given the `2–5` legal options in the current room (`GO_LEFT`, `PRESS_BUTTON`, `FIGHT_GUARD`, etc.), it assigns each option a probability and picks one.
+  - The **Critic** is a coach watching over the Actor's shoulder — it never touches the controller, it only predicts *"from this room and state, how high a score should this run finish with?"* (`V(s)`).
+  - **Why bother with a Critic?** If Prince tries a move and the run turns out *better* than the Critic expected, the Actor reinforces that move; if it turns out *worse*, the Actor dials it back. That stabilizes RL dramatically — and when we deploy to the Raspberry Pi, we only need the Actor.
+- **What is "Gated Working Memory" (the 32-dim GRU)?**
+  - A standard feedforward network has **goldfish memory**: every room looks isolated from the rooms before it.
+  - In *Prince of Persia*, sequence matters (*"I just hit a timed switch three rooms back — sprint left!"* vs. *"I'm exploring this corridor for the first time"*).
+  - We give the network a tiny **32-number scratchpad (`h_t`)** carried from room to room. At every decision, a learned **gate (`z_t` between `0` and `1`)** decides how much of the old scratchpad to keep versus how much new room context to blend in — giving it cross-room memory in a few kilobytes, with zero LLM context window.
 
 ### Input Representation: 30 Relational Features per Candidate Goal
 
-At every decision point `s_t`, intra-room Dijkstra exposes only the `K_t ∈ {2..5}` **legal reachable goals** `A(s_t)`. Each candidate `a_i ∈ A(s_t)` is encoded into a 30-dimensional vector `x_{t,i} ∈ R^{30}`:
+At every decision point `s_t`, intra-room pathfinding exposes only the `K_t ∈ {2..5}` **legal reachable goals** `A(s_t)`. Each candidate `a_i ∈ A(s_t)` is encoded into a 30-dimensional vector `x_{t,i} ∈ R^{30}`:
 
 - **Goal Type One-Hot (`10` dims):** `GO_LEFT`, `GO_RIGHT`, `GO_UP`, `GO_DOWN`, `PRESS_BUTTON`, `PICKUP_SWORD`, `DRINK_POTION`, `FIGHT_GUARD`, `ENTER_EXIT_DOOR`, `FLEE_GUARD`
 - **Local Fog-of-War (`6` dims):** `matches_bfs_target_dir`, `dst_is_unvisited`, `dst_visit_count_log`, `is_uturn`, `room_turns_norm`, `goal_is_blocked`
@@ -126,7 +135,7 @@ At every decision point `s_t`, intra-room Dijkstra exposes only the `K_t ∈ {2.
 
 **Crucial anti-memorization property:** Level numbers, room IDs, and step timestamps are **never** fed to the network. The model physically cannot index *"Level 2 Room 14"* — it only reasons over relational dungeon structure.
 
-### Forward-Pass Equations (`21,665` Params, `198.4 KB` JSON)
+### Under the Hood: Exact Forward Pass (`21,665` Params, `198.4 KB` JSON)
 
 Given candidate matrix `X_t ∈ R^{K_t × 30}` and recurrent memory `h_{t-1} ∈ R^{32}` (zeroed at episode start):
 
@@ -158,9 +167,15 @@ We implemented analytical **Backpropagation Through Time (BPTT)** in pure NumPy 
 
 ---
 
-## 4. Zero-LLM Training Methodology: Semi-MDP PPO-Clip + Go-Explore
+## 4. How It Learns Without an LLM (`PPO-Clip + GAE + Go-Explore`)
 
-We trained `ActorCriticPolicy` with **zero LLMs** using `headless/train_ppo_headless.py`:
+In plain English, training works like a human practicing a hard platformer across hundreds of fast runs:
+
+- **Credit assignment over time (`GAE`):** Pressing a switch in Room 14 opens an exit door five rooms later. Generalized Advantage Estimation propagates that future reward backward to the earlier decision that made it possible — while folding forced single-exit corridors (`K = 1`) cleanly into the last real choice (`K ≥ 2`).
+- **Safe, steady weight updates (`PPO-Clip`):** Caps how far any single batch of episodes can shift the Actor's probabilities (`ε = 0.2`), so one lucky or unlucky run never destabilizes the whole brain.
+- **Practicing the hard rooms (`Go-Explore`, training only):** Instead of replaying Room 1 a thousand times just to practice a late-level puzzle, training archives snapshots of newly reached frontier rooms and starts `30%` of practice runs there. **Every evaluation still starts 100% from the beginning of the level with zero snapshots and an empty map.**
+
+### Exact Rewards & Training Objective (`headless/train_ppo_headless.py`)
 
 - **Automatic Game-State Rewards (`r_t`, strictly from `/state`):**
   - `+1.5` discovering an unvisited room *(gated to `0.0` once an open exit door is known with the sword so Prince sprints to the exit instead of farming side rooms)*
