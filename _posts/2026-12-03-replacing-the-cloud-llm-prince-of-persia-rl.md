@@ -17,6 +17,8 @@ Here are the headline numbers from this follow-up:
   - **Headless SDLPoP:** **`9/9` (`100%`)** across Levels 1–3 (`0.34–0.67 s` per level), and **`11/12` (`91.7%`)** across Levels 1–4 including Level 4's Magic Mirror jump (`0.0` avg deaths on Levels 1, 3, and 4).
   - **Physical Raspberry Pi 1 (live hardware):** Cleared **Level 1 → Level 2 → Level 3 → Level 4** with **`0` cloud API calls**.
 
+> **Live 24/7 Broadcast:** Watch the frozen 94K-parameter Causal Transformer play 1989 *Prince of Persia* live on YouTube right now: [youtube.com/@MahadevanSrinivasan/live](https://www.youtube.com/@MahadevanSrinivasan/live)
+
 Below is the complete methodology — every architectural decision, feature, equation, sim-to-real failure mode, and honest generalization boundary.
 
 ---
@@ -251,6 +253,31 @@ Finally, we turned the headless C engine into a **24/7 autonomous `1280×720` @ 
 
 1. **Fast Autonomous Inner Loop (`24/7`, `0` LLMs, `$0`):** Every `4` episodes, the stream runs an online **PPO-Clip + GAE + Clear-Conditioned Speed Bonus** update with a **KL anchor (`kl_beta = 0.05`)** back to the base checkpoint (which we added after observing textbook catastrophic forgetting during a 26-generation unanchored overnight run — even as that run pushed Level 2 to `23/23` clears and `66` best steps!), increments **`GEN #N`** live on screen, and appends structured diagnostics (`death_rooms`, `failed_skills_top3`, `best_steps_by_level`) to `data/stream_rl_history.jsonl`.
 2. **Slow Daily Outer Loop (Once-a-Day Scheduled Audit):** Once every 24 hours, a scheduled Antigravity automation reads `data/stream_rl_history.jsonl`, pinpoints the #1 recurring motor or mechanic failure, implements a generic fix + unit test, verifies no regressions, and reloads the stream.
+
+---
+
+## Update: Scaling from a 21K GRU to a 94K Causal Transformer (Levels 1–7)
+
+- **Why we upgraded:** As we pushed past Levels 1–4 into Levels 5, 6 (5-HP Fat Guard + Shadow Chasm), and 7 (Feather-Fall potion + multi-story drop), our `21,665`-parameter `32`-dim GRU hit two classic limits: cross-level capacity interference and in-episode forgetfulness on long backtracking rooms.
+- **What changed (`headless/transformer_policy.py`, `94,210` params, `1.1 MB` JSON, pure-NumPy inference):** Replaced the `32`-dim GRU with a **2-layer Pre-LN Causal Self-Attention Transformer** (`d_model=64`, `4` heads, `d_ff=128`, **`K=64` sliding decision window**) — zero exponential memory decay over 64 turns, and **still runs in `2.49 ms` p50 (`8.27 ms` p95) on CPU** with zero PyTorch dependency at inference time (`3.33e-08` PyTorch↔NumPy logit parity).
+- **Prove-Before-Promote Evaluation Gate (`headless/eval_gate.py`):** Added a deterministic headless regression gate (`3` fixed-seed blank-slate episodes per level in ~12s) plus a **Hard Loop-Breaker Watchdog** and **zero-lag HUD sync (`on_goal_selected`)**. No model or generation is promoted to the frozen 24/7 YouTube Live stream unless it passes the gate.
+- **Empirical Scorecard (`models/pop_transformer_l1234567.json` on `eval_gate.py`, `0` LLMs, `0` quicksaves, authentic 3-HP rules, blank-slate fog-of-war):**
+
+| Level | Clear Rate | Avg Deaths | Key Mechanics |
+| :---: | :---: | :---: | :--- |
+| **Level 1** | **`3/3` (`100%`)** | **`0.00`** | Sword pickup & exit switch |
+| **Level 2** | **`3/3` (`100%`)** | **`0.00`** | 5 guards & 3-tile chasm edge-jump |
+| **Level 3** | **`3/3` (`100%`)** | **`0.00`** | Skeleton bridge & chomper corridor |
+| **Level 4** | **`2/3` (`66.7%`)** | **`0.00`** | Magic Mirror & close-gate plates |
+| **Level 5** | `1/3` (`33.3%`) | — | Long backtracking & Shadow thief |
+| **Level 6** | **`3/3` (`100%`)** | — | 5-HP Fat Guard & Shadow Chasm |
+| **Level 7** | **`2/3` (`66.7%`)** | — | Feather-Fall potion & multi-story drop |
+| **Promoted (`L1–4, 6–7`)** | **`16/18` (`88.9%`)** | **`0.28`** | Active 6-level live stream rotation |
+| **All 7 Levels (`L1–7`)** | **`17/21` (`81.0%`)** | — | Single unified `94K` checkpoint |
+
+- **24/7 YouTube Live Stream:** Running frozen `94K` Causal Transformer weights out of an isolated `git worktree` at `1280×720 @ 30 fps` (`1.00x` real-time wall-clock pacing) with live decision probabilities and discovered room graph: [youtube.com/@MahadevanSrinivasan/live](https://www.youtube.com/@MahadevanSrinivasan/live)
+
+---
 
 Next up: replacing the hand-coded motor skills (`climb_ledge`, `fight_guard`, chomper crossing) with a **learned 12 Hz neural motor controller** trained directly on our `24,506×` Headless SDLPoP engine, and expanding the curriculum across Levels 5–12.
 
