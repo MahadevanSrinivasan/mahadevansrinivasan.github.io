@@ -694,13 +694,76 @@ class MathClubApp {
         this.updateTimeOrDeckHud();
     }
 
+    isInlineEquationProblem(problem) {
+        return Boolean(problem && (problem.operator === "sq_eq" || problem.operator === "^"));
+    }
+
+    renderInlinePromptEquation(problem, isCompleted) {
+        if (!problem || !this.dom.promptQuestionText) return;
+        const val = this.gameState.typedAnswer || "?";
+        const steps = Array.isArray(problem.steps) ? problem.steps : [];
+        const stepIdx = this.gameState.stepIndex;
+
+        if (problem.operator === "sq_eq") {
+            const x = problem.left;
+            const prev = x - 1;
+            if (isCompleted || stepIdx >= 3) {
+                this.dom.promptQuestionText.innerHTML =
+                    `<div class="inline-eq-line">${x}² = <span class="inline-slot filled">${prev}</span>² + <span class="inline-slot filled">${prev}</span> + <span class="inline-slot filled">${x}</span></div>`;
+                return;
+            }
+            const activeStep = steps[stepIdx];
+            const cue = (activeStep && activeStep.label)
+                ? `<div class="inline-target-sub">${activeStep.label}</div>`
+                : "";
+            let eqHtml = "";
+            if (stepIdx === 0) {
+                eqHtml = `${x}² = <span class="inline-slot active">${val}</span>² + <span class="inline-slot empty">___</span> + <span class="inline-slot empty">___</span>`;
+            } else if (stepIdx === 1) {
+                eqHtml = `${x}² = <span class="inline-slot filled">${prev}</span>² + <span class="inline-slot active">${val}</span> + <span class="inline-slot empty">___</span>`;
+            } else {
+                eqHtml = `${x}² = <span class="inline-slot filled">${prev}</span>² + <span class="inline-slot filled">${prev}</span> + <span class="inline-slot active">${val}</span>`;
+            }
+            this.dom.promptQuestionText.innerHTML = `${cue}<div class="inline-eq-line">${eqHtml}</div>`;
+            return;
+        }
+
+        if (problem.operator === "^") {
+            if (isCompleted) {
+                this.dom.promptQuestionText.innerHTML =
+                    `<div class="inline-eq-line">${problem.promptText} = <span class="inline-slot filled">${problem.answer}</span></div>`;
+                return;
+            }
+            if (this.gameState.stepsExpanded && steps.length > 0 && stepIdx < steps.length) {
+                const step = steps[stepIdx];
+                const slotHtml = `<span class="inline-slot active">${val}</span>`;
+                const stepEq = step.equation.indexOf("[?]") !== -1
+                    ? step.equation.replace("[?]", slotHtml)
+                    : step.equation.replace("?", slotHtml);
+                this.dom.promptQuestionText.innerHTML =
+                    `<div class="inline-target-sub">${problem.promptText} · ${step.label}</div>` +
+                    `<div class="inline-eq-line">${stepEq}</div>`;
+                return;
+            }
+            this.dom.promptQuestionText.innerHTML =
+                `<div class="inline-eq-line">${problem.promptText} = <span class="inline-slot active">${val}</span></div>`;
+        }
+    }
+
     renderProblemEquation(problem) {
-        if (problem.promptText) {
+        if (this.isInlineEquationProblem(problem)) {
             this.dom.equationText.hidden = true;
             this.dom.promptTextBox.hidden = false;
+            this.dom.promptQuestionText.classList.add("is-short-eq", "is-inline-eq");
+            this.renderInlinePromptEquation(problem, false);
+        } else if (problem.promptText) {
+            this.dom.equationText.hidden = true;
+            this.dom.promptTextBox.hidden = false;
+            this.dom.promptQuestionText.classList.remove("is-inline-eq");
             this.dom.promptQuestionText.textContent = problem.promptText;
             this.dom.promptQuestionText.classList.toggle("is-short-eq", problem.promptText.length <= 26);
         } else {
+            this.dom.promptQuestionText.classList.remove("is-inline-eq");
             this.dom.promptTextBox.hidden = true;
             this.dom.equationText.hidden = false;
             if (problem.right === null) {
@@ -781,9 +844,19 @@ class MathClubApp {
         const problem = this.gameState.currentProblem;
         const steps = (problem && Array.isArray(problem.steps)) ? problem.steps : [];
         const showSteps = this.gameState.stepsExpanded && steps.length > 0;
+        const isInline = this.isInlineEquationProblem(problem);
 
         if (this.dom.btnBreakDown) {
             this.dom.btnBreakDown.hidden = showSteps || steps.length === 0;
+        }
+
+        if (isInline) {
+            this.dom.stepsBox.hidden = true;
+            this.dom.stepsList.innerHTML = "";
+            if (this.dom.promptAnswerPill) {
+                this.dom.promptAnswerPill.hidden = true;
+            }
+            return;
         }
 
         if (!showSteps) {
@@ -836,6 +909,11 @@ class MathClubApp {
     updateTypedDisplay() {
         const val = this.gameState.typedAnswer;
         const problem = this.gameState.currentProblem;
+        if (this.isInlineEquationProblem(problem)) {
+            this.renderInlinePromptEquation(problem, this.gameState.isTransitioning);
+            return;
+        }
+
         const steps = (problem && Array.isArray(problem.steps)) ? problem.steps : [];
         const inIntermediateStep = (
             this.gameState.stepsExpanded &&
@@ -927,6 +1005,9 @@ class MathClubApp {
             this.dom.cardHintBanner.hidden = false;
         } else {
             this.dom.cardHintBanner.hidden = true;
+        }
+        if (this.isInlineEquationProblem(problem)) {
+            this.renderInlinePromptEquation(problem, true);
         }
         this.dom.flashcardPaper.classList.remove("card-nudge");
         this.dom.flashcardPaper.classList.add("card-correct");
