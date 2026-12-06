@@ -163,10 +163,10 @@ const AGE_PROFILES = {
             },
             {
                 id: "squares_2d",
-                title: "2-Digit Squares (x²)",
-                badge: "(x−1)² + (x−1) + x",
+                title: "2-Digit Squares (Equation)",
+                badge: "x² = (x−1)² + (x−1) + x",
                 operation: "squares_2d",
-                description: "Square any 2-digit number using x² = (x − 1)² + (x − 1) + x."
+                description: "Build the equation x² = (x − 1)² + (x − 1) + x (no arithmetic!)."
             },
             {
                 id: "powers_of_2",
@@ -245,7 +245,7 @@ const AGE_PROFILES = {
             },
             {
                 title: "7. Two-Digit Squares Trick",
-                formula: "21² → 20² + 20 + 21 = 400 + 41 = 441",
+                formula: "x² = (x − 1)² + (x − 1) + x  →  37² = 36² + 36 + 37",
                 body: "Use x² = (x − 1)² + (x − 1) + x: take the easier square right below it, then add (x − 1) and x!",
                 practiceDeckId: "squares_2d"
             },
@@ -360,10 +360,10 @@ const AGE_PROFILES = {
             },
             {
                 id: "squares_2d",
-                title: "2-Digit Squares (x²)",
-                badge: "(x−1)² + (x−1) + x",
+                title: "2-Digit Squares (Equation)",
+                badge: "x² = (x−1)² + (x−1) + x",
                 operation: "squares_2d",
-                description: "Square any 2-digit number using x² = (x − 1)² + (x − 1) + x."
+                description: "Build the equation x² = (x − 1)² + (x − 1) + x (no arithmetic!)."
             },
             {
                 id: "powers_of_2",
@@ -542,7 +542,8 @@ class MathGenerator {
         // If there is a previously missed problem for this deck/operation, weave it back in ~35% of the time
         if (missedQueue.length > 0 && Math.random() < 0.35) {
             const reviewItem = missedQueue[0];
-            if (reviewItem && typeof reviewItem.answer === "number") {
+            const isStaleSquares = (deckDef && deckDef.operation === "squares_2d" && reviewItem && reviewItem.operator !== "sq_eq");
+            if (!isStaleSquares && reviewItem && typeof reviewItem.answer === "number") {
                 const cloned = Object.assign({}, reviewItem, { isReview: true });
                 if (!Array.isArray(cloned.steps) || cloned.steps.length === 0) {
                     cloned.steps = this.buildSteps(cloned);
@@ -699,7 +700,7 @@ class MathGenerator {
     }
 
     static buildEstimate(problem, ageId) {
-        if (!problem || problem.isTrap || problem.right === null || problem.right === undefined) {
+        if (!problem || problem.skipEstimate || problem.isTrap || problem.right === null || problem.right === undefined) {
             return null;
         }
         const op = problem.operator;
@@ -788,6 +789,9 @@ class MathGenerator {
         let trapNote = "";
         let promptText = null;
         let customSteps = null;
+        let alwaysUseSteps = false;
+        let skipEstimate = false;
+        let customQuestionString = null;
 
         let op = (deckDef && deckDef.operation) ? deckDef.operation : "add_mental";
         if (op === "mixed_8_9") {
@@ -1131,29 +1135,28 @@ class MathGenerator {
             }
 
             case "squares_2d": {
-                const friendlyAnchors = [11, 16, 21, 26, 31, 36, 41, 46, 51, 56, 61, 71, 81, 91];
                 let x;
                 if (tier === 1) {
-                    x = friendlyAnchors[Math.floor(Math.random() * friendlyAnchors.length)];
+                    x = this.randomRange(11, 29);
+                } else if (tier === 2) {
+                    x = this.randomRange(11, 59);
                 } else {
-                    const maxX = tier === 2 ? 59 : 99;
-                    do {
-                        x = this.randomRange(11, maxX);
-                    } while (x % 10 === 0);
+                    x = this.randomRange(11, 99);
                 }
                 const prev = x - 1;
-                const prevSq = prev * prev;
-                const pairSum = prev + x;
                 left = x;
                 right = x;
-                opSymbol = "×";
-                answer = x * x;
-                promptText = x + "²";
-                hintText = x + "² = " + prev + "² + " + prev + " + " + x + " = " + prevSq + " + " + pairSum + " = " + answer;
+                opSymbol = "sq_eq";
+                answer = x;
+                promptText = x + "² = ___² + ___ + ___";
+                alwaysUseSteps = true;
+                skipEstimate = true;
+                customQuestionString = x + "² = ";
+                hintText = x + "² = " + prev + "² + " + prev + " + " + x;
                 customSteps = [
-                    { label: "Square (x − 1)", equation: prev + "² = ?", answer: prevSq },
-                    { label: "Add (x − 1) + x", equation: prev + " + " + x + " = ?", answer: pairSum },
-                    { label: "Combine: (x − 1)² + (x − 1) + x", equation: prevSq + " + " + pairSum + " = ?", answer: answer }
+                    { label: "Step 1: Fill in (x − 1)²", equation: x + "² = [?]² + ___ + ___", answer: prev },
+                    { label: "Step 2: Fill in + (x − 1)", equation: x + "² = " + prev + "² + [?] + ___", answer: prev },
+                    { label: "Step 3: Fill in + x", equation: x + "² = " + prev + "² + " + prev + " + [?]", answer: x }
                 ];
                 break;
             }
@@ -1509,9 +1512,11 @@ class MathGenerator {
             }
         }
 
-        const questionString = promptText
-            ? promptText
-            : (right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `);
+        const questionString = customQuestionString
+            ? customQuestionString
+            : (promptText
+                ? promptText
+                : (right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `));
 
         const problem = {
             left,
@@ -1523,7 +1528,9 @@ class MathGenerator {
             isTrap,
             trapNote,
             promptText,
-            questionString
+            questionString,
+            alwaysUseSteps,
+            skipEstimate
         };
         if (customSteps) {
             problem.steps = customSteps;

@@ -679,6 +679,9 @@ class MathClubApp {
             missedQueue
         });
         this.gameState.currentProblem = problem;
+        if (problem && problem.alwaysUseSteps === true && Array.isArray(problem.steps) && problem.steps.length > 0) {
+            this.gameState.stepsExpanded = true;
+        }
         const probKey = `${problem.left}${problem.operator}${problem.right}`;
         if (this.gameState.sessionSeenKeys) {
             this.gameState.sessionSeenKeys.add(probKey);
@@ -793,16 +796,18 @@ class MathClubApp {
         this.dom.stepsList.innerHTML = "";
         const activeIdx = this.gameState.stepIndex;
 
-        // When showing steps, keep the main answer pill clean if multiple steps remain
+        // When showing steps, keep the main answer pill clean if multiple steps remain (or equation-only mode)
         if (this.dom.promptAnswerPill) {
-            this.dom.promptAnswerPill.hidden = (steps.length > 1 && activeIdx < steps.length - 1);
+            this.dom.promptAnswerPill.hidden = Boolean(problem && problem.alwaysUseSteps) || (steps.length > 1 && activeIdx < steps.length - 1);
         }
 
         steps.forEach((step, idx) => {
             const row = document.createElement("div");
             if (idx < activeIdx) {
                 row.className = "step-row done";
-                const resolvedEq = step.equation.replace("?", String(step.answer));
+                const resolvedEq = step.equation.indexOf("[?]") !== -1
+                    ? step.equation.replace("[?]", String(step.answer))
+                    : step.equation.replace("?", String(step.answer));
                 row.innerHTML = `
                     <span>✓ ${step.label}</span>
                     <span class="step-row-eq">${resolvedEq}</span>
@@ -810,7 +815,9 @@ class MathClubApp {
             } else if (idx === activeIdx) {
                 row.className = "step-row active";
                 const typed = this.gameState.typedAnswer || "?";
-                const activeEq = step.equation.replace("?", `[${typed}]`);
+                const activeEq = step.equation.indexOf("[?]") !== -1
+                    ? step.equation.replace("[?]", `[${typed}]`)
+                    : step.equation.replace("?", `[${typed}]`);
                 row.innerHTML = `
                     <span>Step ${idx + 1} of ${steps.length} · ${step.label}</span>
                     <span class="step-row-eq">${activeEq}</span>
@@ -911,11 +918,21 @@ class MathClubApp {
             this.incrementSystem2Counter("trapsCaught", 1);
         }
 
-        this.dom.cardHintBanner.hidden = true;
+        if (problem && problem.alwaysUseSteps && problem.hintText) {
+            if (Array.isArray(problem.steps)) {
+                this.gameState.stepIndex = problem.steps.length;
+                this.renderCardScaffolding();
+            }
+            this.dom.cardHintBanner.textContent = problem.hintText;
+            this.dom.cardHintBanner.hidden = false;
+        } else {
+            this.dom.cardHintBanner.hidden = true;
+        }
         this.dom.flashcardPaper.classList.remove("card-nudge");
         this.dom.flashcardPaper.classList.add("card-correct");
         window.audioManager.playCorrect();
 
+        const delayMs = (problem && problem.alwaysUseSteps) ? 900 : 420;
         setTimeout(() => {
             if (!this.gameState.isActive) return;
             if (this.sessionMode !== "fast") {
@@ -926,7 +943,7 @@ class MathClubApp {
                 this.gameState.questionIndex++;
             }
             this.generateNextCard();
-        }, 420);
+        }, delayMs);
     }
 
     handleWrongAttempt(activeStep) {
@@ -1227,7 +1244,9 @@ class MathClubApp {
                 trapNote: problem.trapNote || "",
                 promptText: problem.promptText || null,
                 steps: Array.isArray(problem.steps) ? problem.steps : null,
-                questionString: problem.questionString || ""
+                questionString: problem.questionString || "",
+                alwaysUseSteps: Boolean(problem.alwaysUseSteps),
+                skipEstimate: Boolean(problem.skipEstimate)
             });
             if (prog.missedByDeck[deckId].length > 8) {
                 prog.missedByDeck[deckId].shift();
