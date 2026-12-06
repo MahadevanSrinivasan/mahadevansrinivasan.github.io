@@ -1,4 +1,4 @@
-// app.js - MathClub: Simplified Age-Based Mental Math Cards & Tips
+// app.js - MathClub: Minimalist System 2 ("Think Slow") Mental Math
 
 const SPOKEN_NUMBER_WORDS = {
     zero: 0, one: 1, won: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4,
@@ -18,13 +18,23 @@ function parseSpokenNumber(transcript) {
     const tokens = cleaned.replace(/[^a-z\s-]/g, "").split(/[\s-]+/).filter(Boolean);
     let total = 0;
     let matched = false;
-    for (const tok of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
         if (Object.prototype.hasOwnProperty.call(SPOKEN_NUMBER_WORDS, tok)) {
             total += SPOKEN_NUMBER_WORDS[tok];
             matched = true;
         }
     }
     return matched ? total : null;
+}
+
+function emptySystem2Stats() {
+    return {
+        stepsCompleted: 0,
+        trapsCaught: 0,
+        selfCorrections: 0,
+        rushedMistakes: 0
+    };
 }
 
 class MathClubApp {
@@ -34,28 +44,38 @@ class MathClubApp {
         if (!window.AGE_PROFILES[this.activeAgeId]) {
             this.activeAgeId = "age8_9";
         }
-        this.sessionMode = window.AGE_PROFILES[this.activeAgeId].defaultMode || "deck";
-        this.tipIndex = 0;
+
+        const savedMode = localStorage.getItem("mathclub_thinking_mode");
+        this.sessionMode = (savedMode === "step" || savedMode === "slow" || savedMode === "fast")
+            ? savedMode
+            : "step";
 
         this.gameState = {
             activeDeck: null,
             currentProblem: null,
             typedAnswer: "",
-            score: 0,
             rightCount: 0,
             wrongCount: 0,
             questionIndex: 1,
             deckSize: 12,
-            combo: 0,
-            maxCombo: 0,
             timer: null,
             secondsLeft: 0,
             isActive: false,
-            isTransitioning: false
+            isTransitioning: false,
+            currentCardHadError: false,
+            cardStartTime: 0,
+            awaitingEstimate: false,
+            stepsExpanded: false,
+            stepIndex: 0,
+            sessionSelfFixed: 0,
+            sessionTrapsCaught: 0,
+            sessionSeenKeys: new Set()
         };
 
         this.recognition = null;
         this.isListening = false;
+        this.padDrawing = false;
+        this.padInitialized = false;
 
         this.initDOM();
         this.loadStats();
@@ -64,14 +84,6 @@ class MathClubApp {
         this.updateDashboardStats();
         this.syncServerProgress();
         this.backupTimer = setInterval(() => this.syncServerProgress(), 60000);
-    }
-
-    isCoarsePointerDevice() {
-        return Boolean(
-            ("ontouchstart" in window) ||
-            (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
-            (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
-        );
     }
 
     initDOM() {
@@ -83,85 +95,91 @@ class MathClubApp {
 
         this.dom = {
             brandHome: document.getElementById("brand-home"),
-            navDashboard: document.getElementById("nav-dashboard"),
             navTips: document.getElementById("nav-tips"),
             ageBtn4: document.getElementById("age-btn-age4"),
             ageBtn89: document.getElementById("age-btn-age8_9"),
-            ageMoreSelect: document.getElementById("age-more-select"),
             activeAgeSubtitle: document.getElementById("active-age-subtitle"),
 
-            modeBtnDeck: document.getElementById("mode-btn-deck"),
-            modeBtnTimed: document.getElementById("mode-btn-timed"),
-            deckCountLabel: document.getElementById("deck-count-label"),
+            modeBtnStep: document.getElementById("mode-btn-step"),
+            modeBtnSlow: document.getElementById("mode-btn-slow"),
+            modeBtnFast: document.getElementById("mode-btn-fast"),
 
             primaryDecksList: document.getElementById("primary-decks-list"),
             moreDecksList: document.getElementById("more-decks-list"),
             btnToggleMoreCards: document.getElementById("btn-toggle-more-cards"),
+            dashFooterStats: document.getElementById("dash-footer-stats"),
 
-            spotlightTipTitle: document.getElementById("spotlight-tip-title"),
-            spotlightTipFormula: document.getElementById("spotlight-tip-formula"),
-            spotlightTipBody: document.getElementById("spotlight-tip-body"),
-            btnNextTip: document.getElementById("btn-next-tip"),
-            btnPracticeTip: document.getElementById("btn-practice-tip"),
-            btnSeeAllTips: document.getElementById("btn-see-all-tips"),
             btnBackToCards: document.getElementById("btn-back-to-cards"),
             tipsCardsGrid: document.getElementById("tips-cards-grid"),
             tipsViewTitle: document.getElementById("tips-view-title"),
             tipsViewSub: document.getElementById("tips-view-sub"),
 
-            userLevelPoints: document.getElementById("user-pts"),
             headerSoundIcon: document.getElementById("sound-icon"),
-            dashCompleted: document.getElementById("dash-completed"),
-            dashAccuracy: document.getElementById("dash-accuracy"),
-            dashPPM: document.getElementById("dash-ppm"),
 
             flashcardPaper: document.getElementById("flashcard-paper"),
-            cardCheckOverlay: document.getElementById("card-check-overlay"),
-            statRight: document.getElementById("stat-right"),
-            statWrong: document.getElementById("stat-wrong"),
-            gameScore: document.getElementById("game-score"),
             gameTitle: document.getElementById("game-title"),
             gameTime: document.getElementById("game-time"),
+            btnTogglePad: document.getElementById("btn-toggle-pad"),
             visualHelperBox: document.getElementById("visual-helper-box"),
+
+            equationText: document.getElementById("equation-text"),
             stackTop: document.getElementById("stack-top"),
             stackOp: document.getElementById("stack-op"),
             stackBottom: document.getElementById("stack-bottom"),
             typingInput: document.getElementById("typing-input"),
+
+            promptTextBox: document.getElementById("prompt-text-box"),
+            promptQuestionText: document.getElementById("prompt-question-text"),
+            promptTypingInput: document.getElementById("prompt-typing-input"),
+            promptAnswerPill: document.getElementById("prompt-answer-pill"),
+
             hiddenInput: document.getElementById("hidden-mobile-input"),
+
+            estimateBox: document.getElementById("estimate-box"),
+            estimatePrompt: document.getElementById("estimate-prompt"),
+            estimateOptions: document.getElementById("estimate-options"),
+            estimateFeedback: document.getElementById("estimate-feedback"),
+            btnSkipEstimate: document.getElementById("btn-skip-estimate"),
+
+            stepsBox: document.getElementById("steps-box"),
+            stepsList: document.getElementById("steps-list"),
+
             cardHintBanner: document.getElementById("card-hint-banner"),
+            btnBreakDown: document.getElementById("btn-break-down"),
             btnVoiceListen: document.getElementById("btn-voice-listen"),
             voiceStatusText: document.getElementById("voice-status-text"),
 
-            comboBadge: document.getElementById("combo-badge"),
-            comboMultiplier: document.getElementById("combo-multiplier"),
+            scratchpadOverlay: document.getElementById("scratchpad-overlay"),
+            scratchpadCanvas: document.getElementById("scratchpad-canvas"),
+            btnPadClear: document.getElementById("btn-pad-clear"),
+            btnPadDone: document.getElementById("btn-pad-done"),
 
             resultsModal: document.getElementById("results-modal"),
             modalTitle: document.getElementById("modal-title"),
-            modalStars: document.getElementById("modal-stars"),
-            modalPPM: document.getElementById("modal-ppm"),
-            modalAccuracy: document.getElementById("modal-accuracy"),
-            modalScore: document.getElementById("modal-score")
+            modalSubnote: document.getElementById("modal-subnote"),
+            modalSolved: document.getElementById("modal-solved"),
+            modalSelfFixed: document.getElementById("modal-self-fixed"),
+            modalTrapsCaught: document.getElementById("modal-traps-caught")
         };
     }
 
     bindEvents() {
         if (this.dom.brandHome) {
-            this.dom.brandHome.addEventListener("click", () => this.switchView("dashboard"));
-        }
-        if (this.dom.navDashboard) {
-            this.dom.navDashboard.addEventListener("click", () => this.switchView("dashboard"));
+            this.dom.brandHome.addEventListener("click", () => {
+                this.exitActiveGame();
+                this.switchView("dashboard");
+            });
         }
         if (this.dom.navTips) {
-            this.dom.navTips.addEventListener("click", () => this.switchView("tips"));
-        }
-        if (this.dom.btnSeeAllTips) {
-            this.dom.btnSeeAllTips.addEventListener("click", () => this.switchView("tips"));
+            this.dom.navTips.addEventListener("click", () => {
+                this.exitActiveGame();
+                this.switchView("tips");
+            });
         }
         if (this.dom.btnBackToCards) {
             this.dom.btnBackToCards.addEventListener("click", () => this.switchView("dashboard"));
         }
 
-        // Age Switcher (Age 4 & Age 8–9 primary pills + Other Ages dropdown)
         [this.dom.ageBtn4, this.dom.ageBtn89].forEach(btn => {
             if (!btn) return;
             btn.addEventListener("click", () => {
@@ -169,67 +187,31 @@ class MathClubApp {
             });
         });
 
-        if (this.dom.ageMoreSelect) {
-            this.dom.ageMoreSelect.addEventListener("change", (e) => {
-                if (e.target.value) {
-                    this.setAgeProfile(e.target.value);
-                }
-            });
-        }
-
-        // Session Mode Toggle (Deck vs Timed)
-        [this.dom.modeBtnDeck, this.dom.modeBtnTimed].forEach(btn => {
+        [this.dom.modeBtnStep, this.dom.modeBtnSlow, this.dom.modeBtnFast].forEach(btn => {
             if (!btn) return;
             btn.addEventListener("click", () => {
                 this.sessionMode = btn.dataset.mode;
+                localStorage.setItem("mathclub_thinking_mode", this.sessionMode);
                 this.updateModeButtonsUI();
             });
         });
 
-        // More Cards Drawer Toggle
         if (this.dom.btnToggleMoreCards) {
             this.dom.btnToggleMoreCards.addEventListener("click", () => {
                 const isHidden = this.dom.moreDecksList.hidden;
                 this.dom.moreDecksList.hidden = !isHidden;
-                this.dom.btnToggleMoreCards.textContent = isHidden ? "▼ Hide Extra Cards ▼" : "▲ More Cards ▲";
+                this.dom.btnToggleMoreCards.textContent = isHidden ? "Hide extra decks ▴" : "More decks ▾";
             });
         }
 
-        // Featured Tip Rotation & Practice
-        if (this.dom.btnNextTip) {
-            this.dom.btnNextTip.addEventListener("click", () => {
-                const profile = this.getActiveProfile();
-                const tips = profile.tips || [];
-                if (tips.length > 0) {
-                    this.tipIndex = (this.tipIndex + 1) % tips.length;
-                    this.renderSpotlightTip();
-                }
-            });
-        }
-
-        if (this.dom.btnPracticeTip) {
-            this.dom.btnPracticeTip.addEventListener("click", () => {
-                const profile = this.getActiveProfile();
-                const tip = (profile.tips || [])[this.tipIndex];
-                if (tip && tip.practiceDeckId) {
-                    this.startDeckById(tip.practiceDeckId);
-                } else if (profile.primaryDecks.length > 0) {
-                    this.startDeck(profile.primaryDecks[0]);
-                }
-            });
-        }
-
-        // Physical Keyboard Support
         document.addEventListener("keydown", (e) => this.handleKeyboardInput(e));
         document.addEventListener("keyup", (e) => this.handleKeyboardRelease(e));
 
-        // Suppress Android OS soft keyboard on touch devices
         if (this.dom.hiddenInput) {
             this.dom.hiddenInput.setAttribute("inputmode", "none");
             this.dom.hiddenInput.setAttribute("readonly", "readonly");
         }
 
-        // 3x4 On-Screen Calculator Pad
         document.querySelectorAll(".key-cap").forEach(cap => {
             let lastTap = 0;
             const handleTap = (e) => {
@@ -247,7 +229,10 @@ class MathClubApp {
                 } else if (key === "Enter") {
                     this.submitAnswer();
                 } else if (key >= "0" && key <= "9") {
-                    if (this.gameState.typedAnswer.length < 5) {
+                    if (this.gameState.awaitingEstimate) {
+                        return;
+                    }
+                    if (this.gameState.typedAnswer.length < 8) {
                         window.audioManager.playTick();
                         this.gameState.typedAnswer += key;
                         this.updateTypedDisplay();
@@ -261,20 +246,15 @@ class MathClubApp {
             cap.addEventListener("mousedown", handleTap);
         });
 
-        // Quit / Back to Cards
         const quitBtn = document.getElementById("btn-quit-game");
         if (quitBtn) {
             quitBtn.addEventListener("click", () => {
-                this.stopGameTimers();
-                this.stopVoiceListening();
-                this.gameState.isActive = false;
+                this.exitActiveGame();
                 this.switchView("dashboard");
             });
         }
 
-        // Tap the Deck Level Tag during play to manually cycle difficulty level (Lv 1 -> Lv 5)
         if (this.dom.gameTitle) {
-            this.dom.gameTitle.style.cursor = "pointer";
             this.dom.gameTitle.title = "Tap to adjust difficulty level (Lv 1–5)";
             this.dom.gameTitle.addEventListener("click", () => {
                 if (!this.gameState.isActive || !this.gameState.activeDeck) return;
@@ -284,37 +264,183 @@ class MathClubApp {
                 const next = (cur % 5) + 1;
                 prog.deckTiers[deckId] = next;
                 this.saveAdaptiveProgress();
-                this.dom.gameTitle.textContent = `${this.gameState.activeDeck.title} (Lv ${next} ⬆)`;
+                this.dom.gameTitle.textContent = `${this.gameState.activeDeck.title} · Lv ${next}`;
                 this.renderAgeProfile();
                 this.generateNextCard();
             });
         }
 
-        // Results Modal Actions
-        document.getElementById("btn-close-modal").addEventListener("click", () => {
-            this.dom.resultsModal.classList.remove("active");
-            this.switchView("dashboard");
-        });
+        if (this.dom.btnSkipEstimate) {
+            this.dom.btnSkipEstimate.addEventListener("click", () => {
+                this.gameState.awaitingEstimate = false;
+                if (this.dom.estimateBox) {
+                    this.dom.estimateBox.hidden = true;
+                }
+            });
+        }
 
-        document.getElementById("btn-retry-level").addEventListener("click", () => {
-            this.dom.resultsModal.classList.remove("active");
-            if (this.gameState.activeDeck) {
-                this.startDeck(this.gameState.activeDeck);
-            }
-        });
+        if (this.dom.btnBreakDown) {
+            this.dom.btnBreakDown.addEventListener("click", () => {
+                if (!this.gameState.isActive || !this.gameState.currentProblem) return;
+                this.gameState.stepsExpanded = true;
+                this.gameState.stepIndex = 0;
+                this.gameState.typedAnswer = "";
+                this.renderCardScaffolding();
+                this.updateTypedDisplay();
+            });
+        }
 
-        // Sound Toggle
-        document.getElementById("btn-toggle-sound").addEventListener("click", () => {
-            const current = window.audioManager.isEnabled;
-            window.audioManager.setSoundEnabled(!current);
-            this.updateSoundToggleUI();
-        });
+        this.bindScratchpadEvents();
+
+        const btnCloseModal = document.getElementById("btn-close-modal");
+        if (btnCloseModal) {
+            btnCloseModal.addEventListener("click", () => {
+                this.dom.resultsModal.classList.remove("active");
+                this.switchView("dashboard");
+            });
+        }
+
+        const btnRetryLevel = document.getElementById("btn-retry-level");
+        if (btnRetryLevel) {
+            btnRetryLevel.addEventListener("click", () => {
+                this.dom.resultsModal.classList.remove("active");
+                if (this.gameState.activeDeck) {
+                    this.startDeck(this.gameState.activeDeck);
+                }
+            });
+        }
+
+        const btnSound = document.getElementById("btn-toggle-sound");
+        if (btnSound) {
+            btnSound.addEventListener("click", () => {
+                const current = window.audioManager.isEnabled;
+                window.audioManager.setSoundEnabled(!current);
+                this.updateSoundToggleUI();
+            });
+        }
         this.updateSoundToggleUI();
 
-        // Voice Answer Button ("I'm listening...")
+        const hasSpeech = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
         if (this.dom.btnVoiceListen) {
-            this.dom.btnVoiceListen.addEventListener("click", () => this.toggleVoiceListening());
+            this.dom.btnVoiceListen.hidden = !hasSpeech;
+            if (hasSpeech) {
+                this.dom.btnVoiceListen.addEventListener("click", () => this.toggleVoiceListening());
+            }
         }
+    }
+
+    bindScratchpadEvents() {
+        if (this.dom.btnTogglePad) {
+            this.dom.btnTogglePad.addEventListener("click", () => this.toggleScratchpad());
+        }
+        if (this.dom.btnPadDone) {
+            this.dom.btnPadDone.addEventListener("click", () => this.closeScratchpad());
+        }
+        if (this.dom.btnPadClear) {
+            this.dom.btnPadClear.addEventListener("click", () => this.clearScratchpad());
+        }
+
+        const canvas = this.dom.scratchpadCanvas;
+        if (!canvas) return;
+
+        const getPoint = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+            const clientX = touch ? touch.clientX : e.clientX;
+            const clientY = touch ? touch.clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        };
+
+        const startDraw = (e) => {
+            e.preventDefault();
+            this.ensureScratchpadSized();
+            const ctx = canvas.getContext("2d");
+            const pt = getPoint(e);
+            this.padDrawing = true;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+        };
+
+        const moveDraw = (e) => {
+            if (!this.padDrawing) return;
+            e.preventDefault();
+            const ctx = canvas.getContext("2d");
+            const pt = getPoint(e);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.strokeStyle = "#93c5fd";
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.stroke();
+        };
+
+        const endDraw = (e) => {
+            if (!this.padDrawing) return;
+            e.preventDefault();
+            this.padDrawing = false;
+        };
+
+        canvas.addEventListener("mousedown", startDraw);
+        canvas.addEventListener("mousemove", moveDraw);
+        canvas.addEventListener("mouseup", endDraw);
+        canvas.addEventListener("mouseleave", endDraw);
+
+        canvas.addEventListener("touchstart", startDraw, { passive: false });
+        canvas.addEventListener("touchmove", moveDraw, { passive: false });
+        canvas.addEventListener("touchend", endDraw, { passive: false });
+        canvas.addEventListener("touchcancel", endDraw, { passive: false });
+    }
+
+    ensureScratchpadSized() {
+        const canvas = this.dom.scratchpadCanvas;
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const targetW = Math.round(rect.width);
+        const targetH = Math.round(rect.height);
+        if (!this.padInitialized || canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+            this.padInitialized = true;
+        }
+    }
+
+    toggleScratchpad() {
+        if (!this.dom.scratchpadOverlay) return;
+        const isHidden = this.dom.scratchpadOverlay.hidden;
+        if (isHidden) {
+            this.dom.scratchpadOverlay.hidden = false;
+            if (this.dom.btnTogglePad) this.dom.btnTogglePad.classList.add("active");
+            this.ensureScratchpadSized();
+        } else {
+            this.closeScratchpad();
+        }
+    }
+
+    closeScratchpad() {
+        if (this.dom.scratchpadOverlay) {
+            this.dom.scratchpadOverlay.hidden = true;
+        }
+        if (this.dom.btnTogglePad) {
+            this.dom.btnTogglePad.classList.remove("active");
+        }
+    }
+
+    clearScratchpad() {
+        const canvas = this.dom.scratchpadCanvas;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    exitActiveGame() {
+        this.stopGameTimers();
+        this.stopVoiceListening();
+        this.closeScratchpad();
+        this.gameState.isActive = false;
     }
 
     getActiveProfile() {
@@ -325,57 +451,42 @@ class MathClubApp {
         if (!window.AGE_PROFILES[ageId]) return;
         this.activeAgeId = ageId;
         localStorage.setItem("mathclub_age_profile", ageId);
-        const profile = this.getActiveProfile();
-        this.sessionMode = profile.defaultMode || "deck";
-        this.tipIndex = 0;
 
         if (this.gameState.isActive) {
-            this.stopGameTimers();
-            this.stopVoiceListening();
-            this.gameState.isActive = false;
+            this.exitActiveGame();
             this.switchView("dashboard");
         }
         this.renderAgeProfile();
+        this.updateDashboardStats();
     }
 
     updateModeButtonsUI() {
-        if (this.dom.modeBtnDeck) {
-            this.dom.modeBtnDeck.classList.toggle("active", this.sessionMode === "deck");
+        if (this.dom.modeBtnStep) {
+            this.dom.modeBtnStep.classList.toggle("active", this.sessionMode === "step");
         }
-        if (this.dom.modeBtnTimed) {
-            this.dom.modeBtnTimed.classList.toggle("active", this.sessionMode === "timed");
+        if (this.dom.modeBtnSlow) {
+            this.dom.modeBtnSlow.classList.toggle("active", this.sessionMode === "slow");
+        }
+        if (this.dom.modeBtnFast) {
+            this.dom.modeBtnFast.classList.toggle("active", this.sessionMode === "fast");
         }
     }
 
     renderAgeProfile() {
         const profile = this.getActiveProfile();
 
-        // Update Top Age Switcher Pills
         if (this.dom.ageBtn4) {
             this.dom.ageBtn4.classList.toggle("active", this.activeAgeId === "age4");
         }
         if (this.dom.ageBtn89) {
             this.dom.ageBtn89.classList.toggle("active", this.activeAgeId === "age8_9");
         }
-        if (this.dom.ageMoreSelect) {
-            if (this.activeAgeId === "age6_7" || this.activeAgeId === "age10_plus") {
-                this.dom.ageMoreSelect.value = this.activeAgeId;
-                this.dom.ageMoreSelect.classList.add("active");
-            } else {
-                this.dom.ageMoreSelect.value = "";
-                this.dom.ageMoreSelect.classList.remove("active");
-            }
-        }
 
         if (this.dom.activeAgeSubtitle) {
-            this.dom.activeAgeSubtitle.textContent = `${profile.label} • ${profile.subtitle}`;
-        }
-        if (this.dom.deckCountLabel) {
-            this.dom.deckCountLabel.textContent = String(profile.deckSize || 12);
+            this.dom.activeAgeSubtitle.textContent = `${profile.label} · ${profile.subtitle}`;
         }
         this.updateModeButtonsUI();
 
-        // Render Primary Operation Buttons (Mental Math Cards style)
         if (this.dom.primaryDecksList) {
             this.dom.primaryDecksList.innerHTML = "";
             (profile.primaryDecks || []).forEach(deck => {
@@ -383,7 +494,6 @@ class MathClubApp {
             });
         }
 
-        // Render More Cards Drawer
         const moreDecks = profile.moreDecks || [];
         if (this.dom.moreDecksList && this.dom.btnToggleMoreCards) {
             this.dom.moreDecksList.innerHTML = "";
@@ -392,14 +502,13 @@ class MathClubApp {
                 this.dom.btnToggleMoreCards.hidden = true;
             } else {
                 this.dom.btnToggleMoreCards.hidden = false;
-                this.dom.btnToggleMoreCards.textContent = "▲ More Cards ▲";
+                this.dom.btnToggleMoreCards.textContent = "More decks ▾";
                 moreDecks.forEach(deck => {
                     this.dom.moreDecksList.appendChild(this.createDeckButton(deck));
                 });
             }
         }
 
-        this.renderSpotlightTip();
         this.renderAllTipsView();
     }
 
@@ -409,32 +518,19 @@ class MathClubApp {
         btn.className = "deck-pill-btn";
         const tier = this.getDeckTier(deck.id);
         const wins = this.getDeckWins(deck.id);
-        const tierBadge = window.MathGenerator.describeTier
-            ? window.MathGenerator.describeTier(deck, tier)
-            : `⭐ Lv ${tier}`;
-        const subBadge = wins > 0 ? `${tierBadge} • ${wins} Done` : `${tierBadge} • ${deck.badge || ""}`;
+        const badgeText = wins > 0 ? `Lv ${tier} · ${wins} done` : `Lv ${tier}`;
         btn.innerHTML = `
             <span>${deck.title}</span>
-            <span class="deck-pill-badge" title="Tap + or − during play or finish with 85%+ to level up!">${subBadge}</span>
+            <span class="deck-pill-badge">${badgeText}</span>
         `;
         btn.addEventListener("click", () => this.startDeck(deck));
         return btn;
     }
 
-    renderSpotlightTip() {
-        const profile = this.getActiveProfile();
-        const tips = profile.tips || [];
-        if (tips.length === 0) return;
-        const tip = tips[this.tipIndex % tips.length];
-        if (this.dom.spotlightTipTitle) this.dom.spotlightTipTitle.textContent = tip.title;
-        if (this.dom.spotlightTipFormula) this.dom.spotlightTipFormula.textContent = tip.formula;
-        if (this.dom.spotlightTipBody) this.dom.spotlightTipBody.textContent = tip.body;
-    }
-
     renderAllTipsView() {
         const profile = this.getActiveProfile();
         if (this.dom.tipsViewTitle) {
-            this.dom.tipsViewTitle.textContent = `💡 ${profile.label} Mental Math Tips`;
+            this.dom.tipsViewTitle.textContent = `${profile.label} · Thinking Strategies`;
         }
         if (this.dom.tipsViewSub) {
             this.dom.tipsViewSub.textContent = profile.subtitle;
@@ -448,7 +544,7 @@ class MathClubApp {
                 <h3>${tip.title}</h3>
                 <div class="tip-formula-box">${tip.formula}</div>
                 <p>${tip.body}</p>
-                <button type="button" class="btn-try-tip primary">▶ Practice This Trick</button>
+                <button type="button" class="btn-try-tip">Practice this strategy</button>
             `;
             card.querySelector("button").addEventListener("click", () => {
                 if (tip.practiceDeckId) {
@@ -463,7 +559,7 @@ class MathClubApp {
 
     startDeckById(deckId) {
         const profile = this.getActiveProfile();
-        const allDecks = [...(profile.primaryDecks || []), ...(profile.moreDecks || [])];
+        const allDecks = (profile.primaryDecks || []).concat(profile.moreDecks || []);
         const found = allDecks.find(d => d.id === deckId) || allDecks[0];
         if (found) this.startDeck(found);
     }
@@ -475,9 +571,6 @@ class MathClubApp {
                 this.views[k].classList.toggle("active", k === viewName);
             }
         });
-        if (this.dom.navDashboard) {
-            this.dom.navDashboard.classList.toggle("active", viewName === "dashboard" || viewName === "play");
-        }
         if (this.dom.navTips) {
             this.dom.navTips.classList.toggle("active", viewName === "tips");
         }
@@ -493,38 +586,37 @@ class MathClubApp {
         }
     }
 
-    // ================= FLASHCARD GAME LOOP =================
+    // ================= CALM THINKING GAME LOOP =================
 
     startDeck(deckDef) {
         const profile = this.getActiveProfile();
         this.gameState.activeDeck = deckDef;
-        this.gameState.score = 0;
         this.gameState.rightCount = 0;
         this.gameState.wrongCount = 0;
         this.gameState.questionIndex = 1;
         this.gameState.deckSize = profile.deckSize || 12;
-        this.gameState.combo = 0;
-        this.gameState.maxCombo = 0;
         this.gameState.typedAnswer = "";
         this.gameState.isActive = true;
         this.gameState.isTransitioning = false;
         this.gameState.currentCardHadError = false;
+        this.gameState.awaitingEstimate = false;
+        this.gameState.stepsExpanded = false;
+        this.gameState.stepIndex = 0;
+        this.gameState.sessionSelfFixed = 0;
+        this.gameState.sessionTrapsCaught = 0;
         this.gameState.sessionSeenKeys = new Set();
-        this.gameState.secondsLeft = this.sessionMode === "timed" ? (profile.timeLimit || 110) : 0;
+        this.gameState.secondsLeft = this.sessionMode === "fast" ? (profile.timeLimit || 110) : 0;
 
         this.switchView("play");
 
         const curTier = this.getDeckTier(deckDef.id);
-        this.dom.statRight.textContent = "0";
-        this.dom.statWrong.textContent = "0";
-        this.dom.gameScore.textContent = "0";
-        this.dom.gameTitle.textContent = `${deckDef.title} (Lv ${curTier})`;
-        this.dom.comboBadge.style.display = "none";
+        this.dom.gameTitle.textContent = `${deckDef.title} · Lv ${curTier}`;
         this.dom.cardHintBanner.hidden = true;
-        this.dom.flashcardPaper.classList.remove("card-correct", "card-wrong");
+        this.dom.flashcardPaper.classList.remove("card-correct", "card-nudge");
+        this.closeScratchpad();
 
         this.stopGameTimers();
-        if (this.sessionMode === "timed") {
+        if (this.sessionMode === "fast") {
             this.updateTimeOrDeckHud();
             this.gameState.timer = setInterval(() => {
                 this.gameState.secondsLeft--;
@@ -548,13 +640,13 @@ class MathClubApp {
     }
 
     updateTimeOrDeckHud() {
-        if (this.sessionMode === "timed") {
+        if (this.sessionMode === "fast") {
             const sec = Math.max(0, this.gameState.secondsLeft);
             const m = Math.floor(sec / 60);
             const s = sec % 60;
-            this.dom.gameTime.textContent = `TIME: ${m}:${s < 10 ? "0" : ""}${s}`;
+            this.dom.gameTime.textContent = `${m}:${s < 10 ? "0" : ""}${s}`;
         } else {
-            this.dom.gameTime.textContent = `Q: ${this.gameState.questionIndex}/${this.gameState.deckSize}`;
+            this.dom.gameTime.textContent = `${this.gameState.questionIndex} / ${this.gameState.deckSize}`;
         }
     }
 
@@ -562,20 +654,27 @@ class MathClubApp {
         this.gameState.typedAnswer = "";
         this.gameState.isTransitioning = false;
         this.gameState.currentCardHadError = false;
-        this.dom.flashcardPaper.classList.remove("card-correct", "card-wrong");
+        this.gameState.cardStartTime = Date.now();
+        this.gameState.awaitingEstimate = false;
+        this.gameState.stepsExpanded = (this.sessionMode === "step");
+        this.gameState.stepIndex = 0;
+
+        this.dom.flashcardPaper.classList.remove("card-correct", "card-nudge");
         this.dom.cardHintBanner.hidden = true;
+        this.clearScratchpad();
+        this.closeScratchpad();
 
         const deckId = this.gameState.activeDeck ? this.gameState.activeDeck.id : "default";
         const curTier = this.getDeckTier(deckId);
         const profileProg = this.getProfileProgress();
-        const avoidKeys = new Set([
-            ...(profileProg.recentSolved || []),
-            ...(this.gameState.sessionSeenKeys || [])
-        ]);
+        const avoidKeys = new Set(
+            (profileProg.recentSolved || []).concat(Array.from(this.gameState.sessionSeenKeys || []))
+        );
         const missedQueue = (profileProg.missedByDeck && profileProg.missedByDeck[deckId]) || [];
 
         const problem = window.MathGenerator.generate(this.gameState.activeDeck, {
             tier: curTier,
+            ageId: this.activeAgeId,
             avoidKeys,
             missedQueue
         });
@@ -585,24 +684,33 @@ class MathClubApp {
             this.gameState.sessionSeenKeys.add(probKey);
         }
 
-        // Render stacked vertical equation
-        if (problem.right === null) {
-            // Counting mode for Age 4
-            this.dom.stackBottom.parentElement.hidden = false;
-            this.dom.stackTop.textContent = problem.visualHelper ? problem.visualHelper.emoji : "⭐";
-            this.dom.stackOp.textContent = "";
-            this.dom.stackBottom.textContent = "Count";
-        } else if (problem.operator === "^") {
-            this.dom.stackTop.innerHTML = `${problem.left}<sup class="stack-exp">${problem.right}</sup>`;
-            this.dom.stackBottom.parentElement.hidden = true;
+        this.renderProblemEquation(problem);
+        this.renderEstimateCheck(problem);
+        this.renderCardScaffolding();
+        this.updateTypedDisplay();
+        this.updateTimeOrDeckHud();
+    }
+
+    renderProblemEquation(problem) {
+        if (problem.promptText) {
+            this.dom.equationText.hidden = true;
+            this.dom.promptTextBox.hidden = false;
+            this.dom.promptQuestionText.textContent = problem.promptText;
+            this.dom.promptQuestionText.classList.toggle("is-short-eq", problem.promptText.length <= 26);
         } else {
-            this.dom.stackBottom.parentElement.hidden = false;
-            this.dom.stackTop.textContent = String(problem.left);
-            this.dom.stackOp.textContent = problem.operator;
-            this.dom.stackBottom.textContent = String(problem.right);
+            this.dom.promptTextBox.hidden = true;
+            this.dom.equationText.hidden = false;
+            if (problem.right === null) {
+                this.dom.stackTop.textContent = problem.visualHelper ? problem.visualHelper.emoji : "⭐";
+                this.dom.stackOp.textContent = "";
+                this.dom.stackBottom.textContent = "Count";
+            } else {
+                this.dom.stackTop.textContent = String(problem.left);
+                this.dom.stackOp.textContent = problem.operator;
+                this.dom.stackBottom.textContent = String(problem.right);
+            }
         }
 
-        // Render Visual Emoji Helper for Age 4
         if (problem.visualHelper) {
             this.dom.visualHelperBox.hidden = false;
             const vh = problem.visualHelper;
@@ -619,103 +727,259 @@ class MathClubApp {
             this.dom.visualHelperBox.hidden = true;
             this.dom.visualHelperBox.innerHTML = "";
         }
+    }
 
-        this.updateTypedDisplay();
-        this.updateTimeOrDeckHud();
+    renderEstimateCheck(problem) {
+        const shouldShowEstimate = (
+            this.sessionMode === "slow" &&
+            problem.estimate &&
+            (this.gameState.questionIndex % 3 === 1)
+        );
+        if (!shouldShowEstimate) {
+            this.gameState.awaitingEstimate = false;
+            this.dom.estimateBox.hidden = true;
+            return;
+        }
+
+        const est = problem.estimate;
+        this.gameState.awaitingEstimate = true;
+        this.dom.estimateBox.hidden = false;
+        this.dom.estimatePrompt.textContent = est.prompt;
+        this.dom.estimateFeedback.hidden = true;
+        this.dom.estimateFeedback.textContent = "";
+        this.dom.estimateOptions.innerHTML = "";
+
+        est.options.forEach((optText, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "estimate-opt-btn";
+            btn.textContent = optText;
+            btn.addEventListener("click", () => {
+                if (!this.gameState.isActive) return;
+                this.gameState.awaitingEstimate = false;
+                const allBtns = this.dom.estimateOptions.querySelectorAll(".estimate-opt-btn");
+                allBtns.forEach(b => {
+                    b.disabled = true;
+                });
+                if (idx === est.correctIndex) {
+                    btn.classList.add("chosen-good");
+                    this.dom.estimateFeedback.textContent = "Nice ballpark! Now solve carefully.";
+                } else {
+                    btn.classList.add("chosen-close");
+                    this.dom.estimateFeedback.textContent = `Ballpark is ${est.options[est.correctIndex]} — check calmly below.`;
+                }
+                this.dom.estimateFeedback.hidden = false;
+            });
+            this.dom.estimateOptions.appendChild(btn);
+        });
+    }
+
+    renderCardScaffolding() {
+        const problem = this.gameState.currentProblem;
+        const steps = (problem && Array.isArray(problem.steps)) ? problem.steps : [];
+        const showSteps = this.gameState.stepsExpanded && steps.length > 0;
+
+        if (this.dom.btnBreakDown) {
+            this.dom.btnBreakDown.hidden = showSteps || steps.length === 0;
+        }
+
+        if (!showSteps) {
+            this.dom.stepsBox.hidden = true;
+            if (this.dom.promptAnswerPill) this.dom.promptAnswerPill.hidden = false;
+            return;
+        }
+
+        this.dom.stepsBox.hidden = false;
+        this.dom.stepsList.innerHTML = "";
+        const activeIdx = this.gameState.stepIndex;
+
+        // When showing steps, keep the main answer pill clean if multiple steps remain
+        if (this.dom.promptAnswerPill) {
+            this.dom.promptAnswerPill.hidden = (steps.length > 1 && activeIdx < steps.length - 1);
+        }
+
+        steps.forEach((step, idx) => {
+            const row = document.createElement("div");
+            if (idx < activeIdx) {
+                row.className = "step-row done";
+                const resolvedEq = step.equation.replace("?", String(step.answer));
+                row.innerHTML = `
+                    <span>✓ ${step.label}</span>
+                    <span class="step-row-eq">${resolvedEq}</span>
+                `;
+            } else if (idx === activeIdx) {
+                row.className = "step-row active";
+                const typed = this.gameState.typedAnswer || "?";
+                const activeEq = step.equation.replace("?", `[${typed}]`);
+                row.innerHTML = `
+                    <span>Step ${idx + 1} of ${steps.length} · ${step.label}</span>
+                    <span class="step-row-eq">${activeEq}</span>
+                `;
+            } else {
+                row.className = "step-row pending";
+                row.innerHTML = `
+                    <span>Step ${idx + 1} · ${step.label}</span>
+                    <span class="step-row-eq">${step.equation}</span>
+                `;
+            }
+            this.dom.stepsList.appendChild(row);
+        });
     }
 
     updateTypedDisplay() {
-        if (!this.gameState.typedAnswer) {
-            this.dom.typingInput.textContent = "?";
-            this.dom.typingInput.classList.add("placeholder");
-        } else {
-            this.dom.typingInput.textContent = this.gameState.typedAnswer;
-            this.dom.typingInput.classList.remove("placeholder");
+        const val = this.gameState.typedAnswer;
+        const problem = this.gameState.currentProblem;
+        const steps = (problem && Array.isArray(problem.steps)) ? problem.steps : [];
+        const inIntermediateStep = (
+            this.gameState.stepsExpanded &&
+            steps.length > 1 &&
+            this.gameState.stepIndex < steps.length - 1
+        );
+
+        const mainText = (!val || inIntermediateStep) ? "?" : val;
+        const isPlaceholder = (!val || inIntermediateStep);
+
+        if (this.dom.typingInput) {
+            this.dom.typingInput.textContent = mainText;
+            this.dom.typingInput.classList.toggle("placeholder", isPlaceholder);
+        }
+        if (this.dom.promptTypingInput) {
+            this.dom.promptTypingInput.textContent = mainText;
+            this.dom.promptTypingInput.classList.toggle("placeholder", isPlaceholder);
+        }
+
+        if (this.gameState.stepsExpanded) {
+            this.renderCardScaffolding();
         }
     }
 
     submitAnswer() {
         if (!this.gameState.isActive || this.gameState.isTransitioning) return;
+        if (this.gameState.awaitingEstimate) {
+            this.dom.cardHintBanner.textContent = "Tap a quick estimate first (or Skip).";
+            this.dom.cardHintBanner.hidden = false;
+            return;
+        }
         if (this.gameState.typedAnswer === "") return;
 
         const userVal = parseInt(this.gameState.typedAnswer, 10);
-        const correctVal = this.gameState.currentProblem.answer;
+        const problem = this.gameState.currentProblem;
+        const steps = (problem && Array.isArray(problem.steps)) ? problem.steps : [];
 
-        if (userVal === correctVal) {
-            this.gameState.isTransitioning = true;
-            this.gameState.rightCount++;
-            this.gameState.combo++;
-            if (this.gameState.combo > this.gameState.maxCombo) {
-                this.gameState.maxCombo = this.gameState.combo;
-            }
-            const pts = 10 + Math.min(this.gameState.combo, 5) * 2;
-            this.gameState.score += pts;
-
-            if (!this.gameState.currentCardHadError && this.gameState.activeDeck) {
-                this.recordCardMastered(this.gameState.activeDeck.id, this.gameState.currentProblem);
-            }
-
-            this.dom.statRight.textContent = String(this.gameState.rightCount);
-            this.dom.gameScore.textContent = String(this.gameState.score);
-            this.dom.cardHintBanner.hidden = true;
-
-            if (this.gameState.combo >= 2) {
-                this.dom.comboBadge.style.display = "inline-flex";
-                this.dom.comboMultiplier.textContent = `x${this.gameState.combo}`;
-                window.audioManager.playCombo(Math.min(this.gameState.combo, 8));
-            } else {
-                window.audioManager.playCorrect();
-            }
-
-            // Flash Mint Card + Big Green Checkmark Overlay (like Mental Math Cards!)
-            this.dom.flashcardPaper.classList.remove("card-wrong");
-            this.dom.flashcardPaper.classList.add("card-correct");
-
-            setTimeout(() => {
-                if (!this.gameState.isActive) return;
-                if (this.sessionMode === "deck") {
-                    if (this.gameState.questionIndex >= this.gameState.deckSize) {
-                        this.endSession();
-                        return;
-                    }
-                    this.gameState.questionIndex++;
+        if (this.gameState.stepsExpanded && steps.length > 0) {
+            const activeStep = steps[this.gameState.stepIndex];
+            if (userVal === activeStep.answer) {
+                this.incrementSystem2Counter("stepsCompleted", 1);
+                if (this.gameState.stepIndex < steps.length - 1) {
+                    window.audioManager.playTick();
+                    this.gameState.stepIndex++;
+                    this.gameState.typedAnswer = "";
+                    this.dom.cardHintBanner.hidden = true;
+                    this.dom.flashcardPaper.classList.remove("card-nudge");
+                    this.renderCardScaffolding();
+                    this.updateTypedDisplay();
+                    return;
                 }
-                this.generateNextCard();
-            }, 420);
+                this.completeCurrentCard();
+                return;
+            }
+            this.handleWrongAttempt(activeStep);
+            return;
+        }
+
+        if (userVal === problem.answer) {
+            this.completeCurrentCard();
         } else {
-            // Wrong Answer: Shake + Show Friendly Mental Math Strategy Hint
-            window.audioManager.playIncorrect();
-            this.gameState.wrongCount++;
-            this.gameState.combo = 0;
-            this.gameState.currentCardHadError = true;
-            if (this.gameState.activeDeck && this.gameState.currentProblem) {
-                this.recordCardMissed(this.gameState.activeDeck.id, this.gameState.currentProblem);
-            }
-            this.dom.statWrong.textContent = String(this.gameState.wrongCount);
-            this.dom.comboBadge.style.display = "none";
-
-            this.dom.flashcardPaper.classList.remove("card-wrong");
-            void this.dom.flashcardPaper.offsetWidth; // Reflow for shake animation
-            this.dom.flashcardPaper.classList.add("card-wrong");
-
-            if (this.gameState.currentProblem.hintText) {
-                this.dom.cardHintBanner.textContent = `💡 ${this.gameState.currentProblem.hintText}`;
-                this.dom.cardHintBanner.hidden = false;
-            }
-
-            this.gameState.typedAnswer = "";
-            this.updateTypedDisplay();
+            this.handleWrongAttempt(null);
         }
     }
 
+    completeCurrentCard() {
+        this.gameState.isTransitioning = true;
+        this.gameState.rightCount++;
+        const problem = this.gameState.currentProblem;
+
+        if (!this.gameState.currentCardHadError && this.gameState.activeDeck) {
+            this.recordCardMastered(this.gameState.activeDeck.id, problem);
+        }
+        if (this.gameState.currentCardHadError) {
+            this.gameState.sessionSelfFixed++;
+            this.incrementSystem2Counter("selfCorrections", 1);
+        }
+        if (problem && problem.isTrap && !this.gameState.currentCardHadError) {
+            this.gameState.sessionTrapsCaught++;
+            this.incrementSystem2Counter("trapsCaught", 1);
+        }
+
+        this.dom.cardHintBanner.hidden = true;
+        this.dom.flashcardPaper.classList.remove("card-nudge");
+        this.dom.flashcardPaper.classList.add("card-correct");
+        window.audioManager.playCorrect();
+
+        setTimeout(() => {
+            if (!this.gameState.isActive) return;
+            if (this.sessionMode !== "fast") {
+                if (this.gameState.questionIndex >= this.gameState.deckSize) {
+                    this.endSession();
+                    return;
+                }
+                this.gameState.questionIndex++;
+            }
+            this.generateNextCard();
+        }, 420);
+    }
+
+    handleWrongAttempt(activeStep) {
+        const problem = this.gameState.currentProblem;
+        const elapsedMs = Date.now() - this.gameState.cardStartTime;
+
+        window.audioManager.playIncorrect();
+        this.gameState.wrongCount++;
+        this.gameState.currentCardHadError = true;
+        if (this.gameState.activeDeck && problem) {
+            this.recordCardMissed(this.gameState.activeDeck.id, problem);
+        }
+
+        this.dom.flashcardPaper.classList.add("card-nudge");
+
+        if (this.sessionMode === "slow" && !this.gameState.stepsExpanded) {
+            if (elapsedMs < 2000) {
+                this.incrementSystem2Counter("rushedMistakes", 1);
+                this.dom.cardHintBanner.textContent = "Take a breath — System 1 jumped fast! Let's break it into steps.";
+            } else if (problem && problem.isTrap && problem.trapNote) {
+                this.dom.cardHintBanner.textContent = problem.trapNote;
+            } else {
+                this.dom.cardHintBanner.textContent = "Let's break this into calm steps.";
+            }
+            this.dom.cardHintBanner.hidden = false;
+            this.gameState.stepsExpanded = true;
+            this.gameState.stepIndex = 0;
+            this.gameState.typedAnswer = "";
+            this.renderCardScaffolding();
+            this.updateTypedDisplay();
+            return;
+        }
+
+        if (problem && problem.isTrap && problem.trapNote) {
+            this.dom.cardHintBanner.textContent = problem.trapNote;
+        } else if (activeStep) {
+            this.dom.cardHintBanner.textContent = `Check calmly: ${activeStep.label} (${activeStep.equation})`;
+        } else if (problem && problem.hintText) {
+            this.dom.cardHintBanner.textContent = problem.hintText;
+        } else {
+            this.dom.cardHintBanner.textContent = "Take a breath and check each piece.";
+        }
+        this.dom.cardHintBanner.hidden = false;
+        this.gameState.typedAnswer = "";
+        this.updateTypedDisplay();
+    }
+
     endSession() {
-        this.gameState.isActive = false;
-        this.stopGameTimers();
-        this.stopVoiceListening();
+        this.exitActiveGame();
         window.audioManager.playVictory();
 
-        const total = this.gameState.rightCount + this.gameState.wrongCount;
-        const acc = total > 0 ? Math.round((this.gameState.rightCount / total) * 100) : 100;
+        const totalAttempts = this.gameState.rightCount + this.gameState.wrongCount;
+        const acc = totalAttempts > 0 ? Math.round((this.gameState.rightCount / totalAttempts) * 100) : 100;
 
         let levelUpMsg = "";
         if (this.gameState.activeDeck) {
@@ -726,25 +990,28 @@ class MathClubApp {
             if (this.gameState.rightCount >= 6 && acc >= 85 && curTier < 6) {
                 const nextTier = curTier + 1;
                 prog.deckTiers[deckId] = nextTier;
-                levelUpMsg = `🚀 Level Up! Unlocked Level ${nextTier}!`;
-            } else if (total >= 6 && acc < 55 && curTier > 1) {
+                levelUpMsg = `Level ${nextTier} unlocked for ${this.gameState.activeDeck.title}.`;
+            } else if (totalAttempts >= 6 && acc < 55 && curTier > 1) {
                 prog.deckTiers[deckId] = curTier - 1;
             }
             this.saveAdaptiveProgress();
             this.renderAgeProfile();
         }
 
-        this.saveSessionStats(this.gameState.rightCount, acc, this.gameState.maxCombo, this.gameState.score);
+        this.saveSessionStats(this.gameState.rightCount, acc);
 
-        let stars = 3;
-        if (acc < 85) stars = 2;
-        if (acc < 65) stars = 1;
+        this.dom.modalTitle.textContent = "Round Complete";
+        if (levelUpMsg) {
+            this.dom.modalSubnote.textContent = levelUpMsg;
+            this.dom.modalSubnote.hidden = false;
+        } else {
+            this.dom.modalSubnote.hidden = true;
+        }
 
-        this.dom.modalTitle.textContent = levelUpMsg || (this.gameState.rightCount > 0 ? "Awesome Job! 🎉" : "Session Complete!");
-        this.dom.modalStars.textContent = Array(3).fill(0).map((_, i) => (i < stars ? "★" : "☆")).join(" ");
-        this.dom.modalPPM.textContent = `${this.gameState.rightCount} / ${this.gameState.wrongCount}`;
-        this.dom.modalAccuracy.textContent = `${acc}%`;
-        this.dom.modalScore.textContent = String(this.gameState.score);
+        const totalCards = this.sessionMode === "fast" ? this.gameState.rightCount : this.gameState.deckSize;
+        this.dom.modalSolved.textContent = `${this.gameState.rightCount} / ${totalCards}`;
+        this.dom.modalSelfFixed.textContent = String(this.gameState.sessionSelfFixed);
+        this.dom.modalTrapsCaught.textContent = String(this.gameState.sessionTrapsCaught);
         this.dom.resultsModal.classList.add("active");
     }
 
@@ -755,7 +1022,8 @@ class MathClubApp {
         const key = e.key;
 
         if (key >= "0" && key <= "9") {
-            if (this.gameState.typedAnswer.length < 5) {
+            if (this.gameState.awaitingEstimate) return;
+            if (this.gameState.typedAnswer.length < 8) {
                 window.audioManager.playTick();
                 this.gameState.typedAnswer += key;
                 this.updateTypedDisplay();
@@ -793,12 +1061,7 @@ class MathClubApp {
 
     toggleVoiceListening() {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
-            if (this.dom.voiceStatusText) {
-                this.dom.voiceStatusText.textContent = "⌨️ Use Keypad on This Device";
-            }
-            return;
-        }
+        if (!SpeechRec) return;
 
         if (this.isListening) {
             this.stopVoiceListening();
@@ -814,11 +1077,11 @@ class MathClubApp {
             this.recognition.onstart = () => {
                 this.isListening = true;
                 this.dom.btnVoiceListen.classList.add("listening");
-                this.dom.voiceStatusText.textContent = "🎙 I'm listening...";
+                this.dom.voiceStatusText.textContent = "🎙 Listening...";
             };
 
             this.recognition.onresult = (event) => {
-                if (!this.gameState.isActive || this.gameState.isTransitioning) return;
+                if (!this.gameState.isActive || this.gameState.isTransitioning || this.gameState.awaitingEstimate) return;
                 const last = event.results[event.results.length - 1];
                 if (last && last[0]) {
                     const num = parseSpokenNumber(last[0].transcript);
@@ -854,11 +1117,11 @@ class MathClubApp {
             this.dom.btnVoiceListen.classList.remove("listening");
         }
         if (this.dom.voiceStatusText) {
-            this.dom.voiceStatusText.textContent = "🎤 Tap to Speak Answer";
+            this.dom.voiceStatusText.textContent = "🎤 Speak";
         }
     }
 
-    // ================= PERSISTENCE & STATS =================
+    // ================= PERSISTENCE & SYSTEM 2 METRICS =================
 
     loadStats() {
         try {
@@ -867,10 +1130,21 @@ class MathClubApp {
                 totalSessions: 0,
                 avgAccuracy: 100,
                 bestStreak: 0,
-                totalPoints: 0
+                totalPoints: 0,
+                system2: emptySystem2Stats()
             };
         } catch (e) {
-            this.stats = { totalSolved: 0, totalSessions: 0, avgAccuracy: 100, bestStreak: 0, totalPoints: 0 };
+            this.stats = {
+                totalSolved: 0,
+                totalSessions: 0,
+                avgAccuracy: 100,
+                bestStreak: 0,
+                totalPoints: 0,
+                system2: emptySystem2Stats()
+            };
+        }
+        if (!this.stats.system2 || typeof this.stats.system2 !== "object") {
+            this.stats.system2 = emptySystem2Stats();
         }
         try {
             this.adaptiveProgress = JSON.parse(localStorage.getItem("mathclub_adaptive_progress_v1") || "null") || {};
@@ -886,10 +1160,25 @@ class MathClubApp {
                 deckTiers: {},
                 deckWins: {},
                 recentSolved: [],
-                missedByDeck: {}
+                missedByDeck: {},
+                system2: emptySystem2Stats()
             };
         }
+        if (!this.adaptiveProgress[ageId].system2 || typeof this.adaptiveProgress[ageId].system2 !== "object") {
+            this.adaptiveProgress[ageId].system2 = emptySystem2Stats();
+        }
         return this.adaptiveProgress[ageId];
+    }
+
+    incrementSystem2Counter(field, delta) {
+        const prog = this.getProfileProgress();
+        prog.system2[field] = (Number(prog.system2[field]) || 0) + delta;
+        if (!this.stats.system2) this.stats.system2 = emptySystem2Stats();
+        this.stats.system2[field] = (Number(this.stats.system2[field]) || 0) + delta;
+        try {
+            localStorage.setItem("mathclub_cards_stats", JSON.stringify(this.stats));
+        } catch (e) {}
+        this.saveAdaptiveProgress();
     }
 
     getDeckTier(deckId) {
@@ -934,6 +1223,10 @@ class MathClubApp {
                 answer: problem.answer,
                 visualHelper: problem.visualHelper || null,
                 hintText: problem.hintText || "",
+                isTrap: Boolean(problem.isTrap),
+                trapNote: problem.trapNote || "",
+                promptText: problem.promptText || null,
+                steps: Array.isArray(problem.steps) ? problem.steps : null,
                 questionString: problem.questionString || ""
             });
             if (prog.missedByDeck[deckId].length > 8) {
@@ -950,16 +1243,12 @@ class MathClubApp {
         this.scheduleServerBackup();
     }
 
-    saveSessionStats(solvedCount, accuracy, maxCombo, points) {
-        this.stats.totalSolved += solvedCount;
-        this.stats.totalSessions += 1;
+    saveSessionStats(solvedCount, accuracy) {
+        this.stats.totalSolved = (this.stats.totalSolved || 0) + solvedCount;
+        this.stats.totalSessions = (this.stats.totalSessions || 0) + 1;
         this.stats.avgAccuracy = Math.round(
-            ((this.stats.avgAccuracy * (this.stats.totalSessions - 1)) + accuracy) / this.stats.totalSessions
+            (((this.stats.avgAccuracy || 100) * (this.stats.totalSessions - 1)) + accuracy) / this.stats.totalSessions
         );
-        if (maxCombo > this.stats.bestStreak) {
-            this.stats.bestStreak = maxCombo;
-        }
-        this.stats.totalPoints += points;
         try {
             localStorage.setItem("mathclub_cards_stats", JSON.stringify(this.stats));
         } catch (e) {}
@@ -972,6 +1261,38 @@ class MathClubApp {
         this.syncDebounceTimer = setTimeout(() => {
             this.syncServerProgress();
         }, 1200);
+    }
+
+    mergeAdaptiveFromServer(srvAdaptive) {
+        const ages = ["age4", "age8_9"];
+        ages.forEach(ageKey => {
+            const src = srvAdaptive[ageKey];
+            if (!src || typeof src !== "object") return;
+            const dst = this.getProfileProgress(ageKey);
+
+            if (src.deckTiers && typeof src.deckTiers === "object") {
+                Object.keys(src.deckTiers).forEach(k => {
+                    dst.deckTiers[k] = Math.max(Number(dst.deckTiers[k] || 1), Number(src.deckTiers[k] || 1));
+                });
+            }
+            if (src.deckWins && typeof src.deckWins === "object") {
+                Object.keys(src.deckWins).forEach(k => {
+                    dst.deckWins[k] = Math.max(Number(dst.deckWins[k] || 0), Number(src.deckWins[k] || 0));
+                });
+            }
+            if (src.system2 && typeof src.system2 === "object") {
+                ["stepsCompleted", "trapsCaught", "selfCorrections", "rushedMistakes"].forEach(f => {
+                    dst.system2[f] = Math.max(Number(dst.system2[f] || 0), Number(src.system2[f] || 0));
+                });
+            }
+            if (Array.isArray(src.recentSolved)) {
+                const combined = (dst.recentSolved || []).slice();
+                src.recentSolved.forEach(eq => {
+                    if (combined.indexOf(eq) === -1) combined.push(eq);
+                });
+                dst.recentSolved = combined.slice(-60);
+            }
+        });
     }
 
     async syncServerProgress() {
@@ -997,7 +1318,7 @@ class MathClubApp {
             if (!srvMath) return;
 
             if (srvMath.adaptive && typeof srvMath.adaptive === "object") {
-                this.adaptiveProgress = Object.assign({}, this.adaptiveProgress, srvMath.adaptive);
+                this.mergeAdaptiveFromServer(srvMath.adaptive);
                 try {
                     localStorage.setItem("mathclub_adaptive_progress_v1", JSON.stringify(this.adaptiveProgress));
                 } catch (e) {}
@@ -1007,12 +1328,21 @@ class MathClubApp {
                 this.stats.totalSessions = Math.max(this.stats.totalSessions || 0, srvMath.stats.totalSessions || 0);
                 this.stats.bestStreak = Math.max(this.stats.bestStreak || 0, srvMath.stats.bestStreak || 0);
                 this.stats.totalPoints = Math.max(this.stats.totalPoints || 0, srvMath.stats.totalPoints || 0);
+                if (srvMath.stats.system2 && typeof srvMath.stats.system2 === "object") {
+                    if (!this.stats.system2) this.stats.system2 = emptySystem2Stats();
+                    ["stepsCompleted", "trapsCaught", "selfCorrections", "rushedMistakes"].forEach(f => {
+                        this.stats.system2[f] = Math.max(
+                            Number(this.stats.system2[f] || 0),
+                            Number(srvMath.stats.system2[f] || 0)
+                        );
+                    });
+                }
                 try {
                     localStorage.setItem("mathclub_cards_stats", JSON.stringify(this.stats));
                 } catch (e) {}
             }
             if (!this.gameState.isActive) {
-                this.renderDeckButtons();
+                this.renderAgeProfile();
                 this.updateDashboardStats();
             }
         } catch (e) {
@@ -1021,18 +1351,22 @@ class MathClubApp {
     }
 
     updateDashboardStats() {
-        if (this.dom.userLevelPoints) {
-            this.dom.userLevelPoints.textContent = String(this.stats.totalPoints || 0);
-        }
-        if (this.dom.dashCompleted) {
-            this.dom.dashCompleted.textContent = String(this.stats.totalSolved || 0);
-        }
-        if (this.dom.dashAccuracy) {
-            this.dom.dashAccuracy.textContent = `${this.stats.avgAccuracy ?? 100}%`;
-        }
-        if (this.dom.dashPPM) {
-            this.dom.dashPPM.textContent = `${this.stats.bestStreak || 0} 🔥`;
-        }
+        if (!this.dom.dashFooterStats) return;
+        const totalSolved = this.stats.totalSolved || 0;
+        const p4 = this.getProfileProgress("age4").system2 || emptySystem2Stats();
+        const p8 = this.getProfileProgress("age8_9").system2 || emptySystem2Stats();
+        const sysStats = this.stats.system2 || emptySystem2Stats();
+
+        const trapsCaught = Math.max(
+            Number(sysStats.trapsCaught || 0),
+            Number(p4.trapsCaught || 0) + Number(p8.trapsCaught || 0)
+        );
+        const selfFixed = Math.max(
+            Number(sysStats.selfCorrections || 0),
+            Number(p4.selfCorrections || 0) + Number(p8.selfCorrections || 0)
+        );
+
+        this.dom.dashFooterStats.textContent = `${totalSolved} calm solves · ${trapsCaught} traps caught · ${selfFixed} self-fixed`;
     }
 }
 

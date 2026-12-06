@@ -1,11 +1,20 @@
 // levels.js - Age-Based Mental Math Cards & Tips Configuration
 
+const SUPERSCRIPT_DIGITS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+
+function toSuperscript(n) {
+    return String(n).split("").map(ch => {
+        const d = ch.charCodeAt(0) - 48;
+        return (d >= 0 && d <= 9) ? SUPERSCRIPT_DIGITS[d] : ch;
+    }).join("");
+}
+
 const AGE_PROFILES = {
     age4: {
         id: "age4",
         label: "👧 Age 4–5",
         subtitle: "Kindergarten Mental Math (Up to 20)",
-        defaultMode: "deck", // 10-card deck (or 1:50 timed)
+        defaultMode: "step", // step | slow | fast
         deckSize: 10,
         timeLimit: 110,
         showVisualHelpers: false,
@@ -44,6 +53,13 @@ const AGE_PROFILES = {
                 badge: "Up to 20",
                 operation: "teens_4_5",
                 description: "Master 10 + 6 = 16, 12 + 4 = 16, and 15 − 3 = 12!"
+            },
+            {
+                id: "traps_4_5",
+                title: "🧠 Trap Catcher",
+                badge: "Pause & Check",
+                operation: "traps_4_5",
+                description: "Watch the sign, zero tricks, and missing-number puzzles."
             }
         ],
         moreDecks: [
@@ -101,7 +117,7 @@ const AGE_PROFILES = {
         id: "age8_9",
         label: "👦 Age 8–9",
         subtitle: "Mental Math Cards & Tricks",
-        defaultMode: "deck", // "deck" (12 cards) or "timed" (1:50 / 110s)
+        defaultMode: "step", // step | slow | fast
         deckSize: 12,
         timeLimit: 110, // 1:50 just like Mental Math Cards!
         showVisualHelpers: false,
@@ -139,11 +155,25 @@ const AGE_PROFILES = {
                 description: "Clean whole-number division facts & quotients."
             },
             {
+                id: "traps_8_9",
+                title: "🧠 Trap Catcher",
+                badge: "Slow Down",
+                operation: "traps_8_9",
+                description: "Order of operations, reverse equations, and Kahneman-style brain puzzles."
+            },
+            {
+                id: "squares_2d",
+                title: "2-Digit Squares (x²)",
+                badge: "(x−1)² + (x−1) + x",
+                operation: "squares_2d",
+                description: "Square any 2-digit number using x² = (x − 1)² + (x − 1) + x."
+            },
+            {
                 id: "powers_of_2",
-                title: "Powers of 2 (n²)",
-                badge: "1² – 90²",
+                title: "Powers of 2 (2¹–2²⁰)",
+                badge: "Up to 1,048,576",
                 operation: "powers_of_2",
-                description: "Square numbers (power of 2) for 1–20, 25, 30, 40, 50, 70, 80, and 90."
+                description: "Master powers of 2 from 2¹ (2) all the way to 2²⁰ (1,048,576)."
             }
         ],
         moreDecks: [
@@ -214,9 +244,15 @@ const AGE_PROFILES = {
                 practiceDeckId: "squares_5"
             },
             {
-                title: "7. Powers of 2 / Squares (1²–20² & Tens)",
-                formula: "30² = 3² × 100 = 900  •  15² = (1 × 2) | 25 = 225",
-                body: "Squaring a number (n²) means multiplying it by itself! For tens like 40² or 80², square the front digit and add two 0s (80² = 6400). For numbers ending in 5, multiply the tens digit by the next number up and attach 25!",
+                title: "7. Two-Digit Squares Trick",
+                formula: "21² → 20² + 20 + 21 = 400 + 41 = 441",
+                body: "Use x² = (x − 1)² + (x − 1) + x: take the easier square right below it, then add (x − 1) and x!",
+                practiceDeckId: "squares_2d"
+            },
+            {
+                title: "8. Powers of 2 Anchor Trick",
+                formula: "2¹⁰ = 1024  •  2¹³ = 2¹⁰ × 2³ = 1024 × 8 = 8192  •  2²⁰ = 1024 × 1024 = 1,048,576",
+                body: "Use 2¹⁰ = 1024 as your anchor! For higher powers, split off 2¹⁰ (1024) and multiply by the remaining power.",
                 practiceDeckId: "powers_of_2"
             }
         ]
@@ -321,6 +357,20 @@ const AGE_PROFILES = {
                 badge: "Quotients to 25",
                 operation: "div_advanced",
                 description: "Fast mental division with larger dividends."
+            },
+            {
+                id: "squares_2d",
+                title: "2-Digit Squares (x²)",
+                badge: "(x−1)² + (x−1) + x",
+                operation: "squares_2d",
+                description: "Square any 2-digit number using x² = (x − 1)² + (x − 1) + x."
+            },
+            {
+                id: "powers_of_2",
+                title: "Powers of 2 (2¹–2²⁰)",
+                badge: "Up to 1,048,576",
+                operation: "powers_of_2",
+                description: "Master powers of 2 from 2¹ (2) all the way to 2²⁰ (1,048,576)."
             }
         ],
         moreDecks: [],
@@ -340,6 +390,110 @@ const LEVEL_DEFINITIONS = AGE_PROFILES.age8_9.primaryDecks;
 
 const VISUAL_EMOJIS = ["🍎", "⭐", "🎈", "🍓", "🍊", "🐶", "🦋"];
 
+const KID_CRT_PUZZLES = [
+    {
+        promptText: "A pencil and an eraser cost 10¢ together. The pencil costs 8¢ more than the eraser. How many cents does the eraser cost?",
+        answer: 1,
+        trapNote: "Slow down! If the eraser were 2¢, the pencil would be 10¢ (total 12¢). Take away the 8¢ difference first!",
+        steps: [
+            { label: "Take away the 8¢ extra cost", equation: "10 − 8 = ?", answer: 2 },
+            { label: "Split equally between 2 items", equation: "2 ÷ 2 = ?", answer: 1 }
+        ]
+    },
+    {
+        promptText: "A notebook and a sticker cost 12¢ together. The notebook costs 10¢ more than the sticker. How many cents does the sticker cost?",
+        answer: 1,
+        trapNote: "Don't guess 2¢! Take away the 10¢ difference first, then split the rest in half.",
+        steps: [
+            { label: "Take away the 10¢ extra cost", equation: "12 − 10 = ?", answer: 2 },
+            { label: "Split equally between 2 items", equation: "2 ÷ 2 = ?", answer: 1 }
+        ]
+    },
+    {
+        promptText: "5 fence posts stand in a line, 2 meters apart from post to post. How many meters from the 1st post to the 5th post?",
+        answer: 8,
+        trapNote: "Count the GAPS, not the posts! 5 posts have only 4 spaces between them.",
+        steps: [
+            { label: "Count the gaps between 5 posts", equation: "5 − 1 = ?", answer: 4 },
+            { label: "Multiply gaps by 2 meters", equation: "4 × 2 = ?", answer: 8 }
+        ]
+    },
+    {
+        promptText: "6 trees are planted in a row, 3 meters apart. How many meters from the 1st tree to the 6th tree?",
+        answer: 15,
+        trapNote: "Watch out! 6 trees have 5 spaces between them, not 6.",
+        steps: [
+            { label: "Count the spaces between 6 trees", equation: "6 − 1 = ?", answer: 5 },
+            { label: "Multiply spaces by 3 meters", equation: "5 × 3 = ?", answer: 15 }
+        ]
+    },
+    {
+        promptText: "3 hens lay 3 eggs in 3 days. How many eggs does 1 hen lay in 3 days?",
+        answer: 1,
+        trapNote: "Split the 3 eggs among the 3 hens over those same 3 days!",
+        steps: [
+            { label: "Divide 3 eggs among 3 hens", equation: "3 ÷ 3 = ?", answer: 1 }
+        ]
+    },
+    {
+        promptText: "5 toy robots make 5 toys in 5 minutes. How many minutes would 10 robots take to make 10 toys?",
+        answer: 5,
+        trapNote: "Each robot works side-by-side! 1 robot takes 5 minutes to make 1 toy.",
+        steps: [
+            { label: "Minutes per robot for 1 toy", equation: "5 × 1 = ?", answer: 5 }
+        ]
+    },
+    {
+        promptText: "A lily pad doubles in size every day. It covers the whole pond on Day 10. On which day was the pond HALF covered?",
+        answer: 9,
+        trapNote: "Don't divide Day 10 by 2! If it doubles each day, yesterday it was half as big.",
+        steps: [
+            { label: "Go back 1 day before Day 10", equation: "10 − 1 = ?", answer: 9 }
+        ]
+    },
+    {
+        promptText: "Magic cookies in a jar double every minute. The jar is full at Minute 12. At which minute was it HALF full?",
+        answer: 11,
+        trapNote: "Since it doubles every minute, 1 minute before full is half full!",
+        steps: [
+            { label: "Go back 1 minute before Minute 12", equation: "12 − 1 = ?", answer: 11 }
+        ]
+    },
+    {
+        promptText: "A snail climbs 3m up a 9m wall each day, then slides 2m down each night. On which day does it reach the top (9m)?",
+        answer: 7,
+        trapNote: "Once it hits 9m during the day, it's at the top! After 6 days it's at 6m, then Day 7 climbs +3m to 9m.",
+        steps: [
+            { label: "Height needed before final 3m climb", equation: "9 − 3 = ?", answer: 6 },
+            { label: "6 days at 1m/day + 1 final day", equation: "6 + 1 = ?", answer: 7 }
+        ]
+    },
+    {
+        promptText: "You are running in a race and you pass the person in 2nd place. What place are you in now?",
+        answer: 2,
+        trapNote: "If you pass the person in 2nd place, you take THEIR spot — not 1st place!",
+        steps: [
+            { label: "You take 2nd place's spot", equation: "1 + 1 = ?", answer: 2 }
+        ]
+    },
+    {
+        promptText: "If you cut a 12-meter rope into 4 equal pieces, how many cuts do you make?",
+        answer: 3,
+        trapNote: "Each cut adds 1 more piece! Think: 1 cut makes 2 pieces.",
+        steps: [
+            { label: "Cuts = pieces minus 1", equation: "4 − 1 = ?", answer: 3 }
+        ]
+    },
+    {
+        promptText: "Maya has 3 brothers. Each brother has 2 sisters (including Maya). How many kids are in the family?",
+        answer: 5,
+        trapNote: "Careful! Don't multiply 3 × 2 — all the brothers share the SAME 2 sisters.",
+        steps: [
+            { label: "Add the 3 boys and 2 girls", equation: "3 + 2 = ?", answer: 5 }
+        ]
+    }
+];
+
 class MathGenerator {
     static randomRange(min, max) {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -355,8 +509,31 @@ class MathGenerator {
         return `${stars} Lv ${t}`;
     }
 
+    static inferAgeId(deckDef, explicitAgeId) {
+        if (explicitAgeId) return explicitAgeId;
+        const op = (deckDef && deckDef.operation) ? deckDef.operation : "";
+        if (
+            op.indexOf("_4_5") !== -1 ||
+            op === "add_2d_intro" ||
+            op === "mul_2_10_intro" ||
+            op === "add_visual" ||
+            op === "sub_visual" ||
+            op === "doubles_early" ||
+            op === "plus_one" ||
+            op === "count_objects"
+        ) {
+            return "age4";
+        }
+        return "age8_9";
+    }
+
+    static generateProblem(deckDef, options = {}) {
+        return this.generate(deckDef, options);
+    }
+
     static generate(deckDef, options = {}) {
         const tier = Math.max(1, Number(options.tier) || 1);
+        const ageId = this.inferAgeId(deckDef, options.ageId);
         const avoidKeys = options.avoidKeys instanceof Set
             ? options.avoidKeys
             : new Set(Array.isArray(options.avoidKeys) ? options.avoidKeys : []);
@@ -366,13 +543,20 @@ class MathGenerator {
         if (missedQueue.length > 0 && Math.random() < 0.35) {
             const reviewItem = missedQueue[0];
             if (reviewItem && typeof reviewItem.answer === "number") {
-                return Object.assign({}, reviewItem, { isReview: true });
+                const cloned = Object.assign({}, reviewItem, { isReview: true });
+                if (!Array.isArray(cloned.steps) || cloned.steps.length === 0) {
+                    cloned.steps = this.buildSteps(cloned);
+                }
+                if (cloned.estimate === undefined) {
+                    cloned.estimate = this.buildEstimate(cloned, ageId);
+                }
+                return cloned;
             }
         }
 
         let chosen = null;
         for (let attempt = 0; attempt < 28; attempt++) {
-            const candidate = this._generateSingle(deckDef, tier);
+            const candidate = this._generateSingle(deckDef, tier, ageId);
             const key = `${candidate.left}${candidate.operator}${candidate.right}`;
             chosen = candidate;
             if (!avoidKeys.has(key)) {
@@ -382,13 +566,228 @@ class MathGenerator {
         return chosen;
     }
 
-    static _generateSingle(deckDef, tier = 1) {
+    static buildSteps(problem) {
+        if (
+            problem &&
+            Array.isArray(problem.steps) &&
+            problem.steps.length > 0 &&
+            problem.steps[problem.steps.length - 1].answer === problem.answer
+        ) {
+            return problem.steps;
+        }
+        const a = problem.left;
+        const b = problem.right;
+        const op = problem.operator;
+        const ans = problem.answer;
+
+        if (b === null || b === undefined) {
+            return [{
+                label: "Count carefully",
+                equation: (problem.promptText || (problem.questionString + "?")),
+                answer: ans
+            }];
+        }
+
+        if (op === "+") {
+            // Near-Doubles (|a - b| === 1, min >= 3)
+            if (Math.abs(a - b) === 1 && Math.min(a, b) >= 3) {
+                const s = Math.min(a, b);
+                return [
+                    { label: "Double the smaller", equation: `${s} + ${s} = ?`, answer: s * 2 },
+                    { label: "Add 1 more", equation: `${s * 2} + 1 = ?`, answer: ans }
+                ];
+            }
+            // Bridge over 10 (single-digit a, b with a + b > 10)
+            if (a >= 1 && a <= 9 && b >= 1 && b <= 9 && a + b > 10) {
+                const big = Math.max(a, b);
+                const small = Math.min(a, b);
+                const need = 10 - big;
+                const rem = small - need;
+                return [
+                    { label: "Make 10", equation: `${big} + ? = 10`, answer: need },
+                    { label: "Left over", equation: `${small} − ${need} = ?`, answer: rem },
+                    { label: "Add to 10", equation: `10 + ${rem} = ?`, answer: ans }
+                ];
+            }
+            // 2-Digit Addition (left >= 10, right >= 10, right % 10 !== 0)
+            if (a >= 10 && b >= 10 && b % 10 !== 0) {
+                const rTens = Math.floor(b / 10) * 10;
+                const rOnes = b % 10;
+                return [
+                    { label: "Add the tens", equation: `${a} + ${rTens} = ?`, answer: a + rTens },
+                    { label: "Add the ones", equation: `${a + rTens} + ${rOnes} = ?`, answer: ans }
+                ];
+            }
+        }
+
+        if (op === "−") {
+            // 2-Digit Subtraction (Bridge to 10)
+            if (b >= 10 && b % 10 !== 0 && a > b) {
+                const nextTen = Math.ceil(b / 10) * 10;
+                if (nextTen < a) {
+                    const j1 = nextTen - b;
+                    const j2 = a - nextTen;
+                    return [
+                        { label: "Jump to next 10", equation: `${b} + ? = ${nextTen}`, answer: j1 },
+                        { label: "Jump to target", equation: `${nextTen} + ? = ${a}`, answer: j2 },
+                        { label: "Add the two jumps", equation: `${j1} + ${j2} = ?`, answer: ans }
+                    ];
+                }
+                const bTens = Math.floor(b / 10) * 10;
+                const bOnes = b % 10;
+                return [
+                    { label: "Subtract the tens", equation: `${a} − ${bTens} = ?`, answer: a - bTens },
+                    { label: "Subtract the ones", equation: `${a - bTens} − ${bOnes} = ?`, answer: ans }
+                ];
+            }
+        }
+
+        if (op === "×") {
+            // ×11 trick
+            if (b === 11 && a >= 10) {
+                return [
+                    { label: "Multiply by 10", equation: `${a} × 10 = ?`, answer: a * 10 },
+                    { label: `Add ${a} once more`, equation: `${a * 10} + ${a} = ?`, answer: ans }
+                ];
+            }
+            // ×5 trick (even numbers)
+            if (b === 5 && a >= 6 && a % 2 === 0) {
+                return [
+                    { label: `Take half of ${a}`, equation: `${a} ÷ 2 = ?`, answer: a / 2 },
+                    { label: "Multiply by 10", equation: `${a / 2} × 10 = ?`, answer: ans }
+                ];
+            }
+            // ×9 trick
+            if (b === 9 && a >= 4) {
+                return [
+                    { label: "Multiply by 10", equation: `${a} × 10 = ?`, answer: a * 10 },
+                    { label: `Subtract ${a}`, equation: `${a * 10} − ${a} = ?`, answer: ans }
+                ];
+            }
+            // Squares ending in 5 (e.g. 15×15, 25×25, 35×35)
+            if (a === b && a >= 15 && a % 10 === 5) {
+                const t = Math.floor(a / 10);
+                const head = t * (t + 1);
+                return [
+                    { label: "Tens × next number", equation: `${t} × ${t + 1} = ?`, answer: head },
+                    { label: "Attach 25 at the end", equation: `${head} × 100 + 25 = ?`, answer: ans }
+                ];
+            }
+            // 2-Digit × 1-Digit Split
+            if (a >= 12 && b >= 2 && b <= 9 && a % 10 !== 0) {
+                const lTens = Math.floor(a / 10) * 10;
+                const lOnes = a % 10;
+                const p1 = lTens * b;
+                const p2 = lOnes * b;
+                return [
+                    { label: "Multiply tens", equation: `${lTens} × ${b} = ?`, answer: p1 },
+                    { label: "Multiply ones", equation: `${lOnes} × ${b} = ?`, answer: p2 },
+                    { label: "Add parts", equation: `${p1} + ${p2} = ?`, answer: ans }
+                ];
+            }
+        }
+
+        if (op === "÷") {
+            return [
+                { label: "Think multiply", equation: `${b} × ? = ${a}`, answer: ans }
+            ];
+        }
+
+        return [
+            { label: "Solve calmly", equation: `${problem.questionString}?`, answer: ans }
+        ];
+    }
+
+    static buildEstimate(problem, ageId) {
+        if (!problem || problem.isTrap || problem.right === null || problem.right === undefined) {
+            return null;
+        }
+        const op = problem.operator;
+        if (ageId === "age4") {
+            if (op !== "+" && op !== "−") return null;
+            return {
+                prompt: `Is ${problem.left} ${op} ${problem.right} compared to 10?`,
+                options: ["Less than 10", "Equal to 10", "More than 10"],
+                correctIndex: problem.answer < 10 ? 0 : (problem.answer === 10 ? 1 : 2)
+            };
+        }
+
+        // Powers of 2 estimate (2⁶ through 2²⁰)
+        if (op === "^" && problem.left === 2 && problem.right >= 6) {
+            const ans = problem.answer;
+            let mid;
+            if (ans < 100) {
+                mid = Math.round(ans / 10) * 10;
+            } else if (ans < 1000) {
+                mid = Math.round(ans / 50) * 50;
+            } else if (ans < 10000) {
+                mid = Math.round(ans / 500) * 500;
+            } else if (ans < 100000) {
+                mid = Math.round(ans / 1000) * 1000;
+            } else if (ans < 500000) {
+                mid = Math.round(ans / 10000) * 10000;
+            } else {
+                mid = Math.round(ans / 250000) * 250000;
+            }
+            const low = Math.floor(mid / 2);
+            const high = mid * 2;
+            const vals = [low, mid, high];
+            for (let i = vals.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = vals[i];
+                vals[i] = vals[j];
+                vals[j] = tmp;
+            }
+            const correctIndex = vals.indexOf(mid);
+            const displayLabel = problem.promptText || ("2" + toSuperscript(problem.right));
+            return {
+                prompt: `About how big is ${displayLabel}?`,
+                options: vals.map(v => `~${v.toLocaleString("en-US")}`),
+                correctIndex
+            };
+        }
+
+        // Age 8-9 multi-digit +, −, ×
+        if ((op === "+" || op === "−" || op === "×") && (problem.left >= 10 || problem.right >= 10) && problem.answer >= 20) {
+            const ans = problem.answer;
+            const unit = ans >= 1000 ? 100 : 10;
+            const rounded = Math.max(10, Math.round(ans / unit) * unit);
+            const gap = ans < 100 ? 20 : (ans < 300 ? 50 : (ans < 1000 ? 100 : (ans < 3000 ? 300 : 500)));
+            let vals;
+            if (rounded - gap >= 10) {
+                vals = [rounded - gap, rounded, rounded + gap];
+            } else {
+                vals = [rounded, rounded + gap, rounded + gap * 2];
+            }
+            // Deterministic-free light shuffle
+            for (let i = vals.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = vals[i];
+                vals[i] = vals[j];
+                vals[j] = tmp;
+            }
+            const correctIndex = vals.indexOf(rounded);
+            const displayLabel = problem.promptText || `${problem.left} ${op} ${problem.right}`;
+            return {
+                prompt: `About how big is ${displayLabel}?`,
+                options: vals.map(v => `~${v.toLocaleString("en-US")}`),
+                correctIndex
+            };
+        }
+        return null;
+    }
+
+    static _generateSingle(deckDef, tier = 1, ageId = "age8_9") {
         let left = 0;
         let right = 0;
         let opSymbol = "+";
         let answer = 0;
         let visualHelper = null;
         let hintText = "";
+        let isTrap = false;
+        let trapNote = "";
+        let promptText = null;
+        let customSteps = null;
 
         let op = (deckDef && deckDef.operation) ? deckDef.operation : "add_mental";
         if (op === "mixed_8_9") {
@@ -731,22 +1130,75 @@ class MathGenerator {
                 break;
             }
 
-            case "powers_of_2": {
-                const pool = tier === 1
-                    ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50, 70, 80, 90]
-                    : [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50, 70, 80, 90];
-                left = pool[Math.floor(Math.random() * pool.length)];
-                right = 2;
-                opSymbol = "^";
-                answer = left * left;
-                if (left % 10 === 0) {
-                    const d = left / 10;
-                    hintText = `Tens Square Trick: ${d}² = ${d * d}, then add two 0s → ${answer}`;
-                } else if (left % 10 === 5 && left >= 15) {
-                    const t = Math.floor(left / 10);
-                    hintText = `Ends in 5 Trick: (${t} × ${t + 1} = ${t * (t + 1)}) with 25 on the end = ${answer}`;
+            case "squares_2d": {
+                const friendlyAnchors = [11, 16, 21, 26, 31, 36, 41, 46, 51, 56, 61, 71, 81, 91];
+                let x;
+                if (tier === 1) {
+                    x = friendlyAnchors[Math.floor(Math.random() * friendlyAnchors.length)];
                 } else {
-                    hintText = `Square fact: ${left}² = ${left} × ${left} = ${answer}`;
+                    const maxX = tier === 2 ? 59 : 99;
+                    do {
+                        x = this.randomRange(11, maxX);
+                    } while (x % 10 === 0);
+                }
+                const prev = x - 1;
+                const prevSq = prev * prev;
+                const pairSum = prev + x;
+                left = x;
+                right = x;
+                opSymbol = "×";
+                answer = x * x;
+                promptText = x + "²";
+                hintText = x + "² = " + prev + "² + " + prev + " + " + x + " = " + prevSq + " + " + pairSum + " = " + answer;
+                customSteps = [
+                    { label: "Square (x − 1)", equation: prev + "² = ?", answer: prevSq },
+                    { label: "Add (x − 1) + x", equation: prev + " + " + x + " = ?", answer: pairSum },
+                    { label: "Combine: (x − 1)² + (x − 1) + x", equation: prevSq + " + " + pairSum + " = ?", answer: answer }
+                ];
+                break;
+            }
+
+            case "powers_of_2": {
+                let n;
+                if (tier === 1) {
+                    n = this.randomRange(1, 10);
+                } else if (tier === 2) {
+                    n = this.randomRange(4, 15);
+                } else {
+                    n = this.randomRange(8, 20);
+                }
+                const sup = toSuperscript(n);
+                left = 2;
+                right = n;
+                opSymbol = "^";
+                answer = Math.pow(2, n);
+                promptText = "2" + sup;
+                if (n === 1) {
+                    hintText = "2¹ = 2";
+                    customSteps = [
+                        { label: "2 to the power of 1", equation: "2¹ = ?", answer: 2 }
+                    ];
+                } else if (n <= 10) {
+                    const prevVal = Math.pow(2, n - 1);
+                    hintText = "2" + sup + " = 2" + toSuperscript(n - 1) + " × 2 = " + prevVal + " × 2 = " + answer;
+                    customSteps = [
+                        { label: "Recall previous power", equation: "2" + toSuperscript(n - 1) + " = ?", answer: prevVal },
+                        { label: "Double it", equation: prevVal + " × 2 = ?", answer: answer }
+                    ];
+                } else if (n <= 19) {
+                    const remExp = n - 10;
+                    const remVal = Math.pow(2, remExp);
+                    hintText = "2" + sup + " = 2¹⁰ × 2" + toSuperscript(remExp) + " = 1024 × " + remVal + " = " + answer;
+                    customSteps = [
+                        { label: "Split off 2¹⁰ (1024)", equation: "2" + toSuperscript(remExp) + " = ?", answer: remVal },
+                        { label: "Multiply by 1024", equation: "1024 × " + remVal + " = ?", answer: answer }
+                    ];
+                } else {
+                    hintText = "2²⁰ = 2¹⁰ × 2¹⁰ = 1024 × 1024 = 1048576";
+                    customSteps = [
+                        { label: "Anchor power 2¹⁰", equation: "2¹⁰ = ?", answer: 1024 },
+                        { label: "Square 1024 (2¹⁰ × 2¹⁰)", equation: "1024 × 1024 = ?", answer: 1048576 }
+                    ];
                 }
                 break;
             }
@@ -810,6 +1262,229 @@ class MathGenerator {
                 break;
             }
 
+            case "traps_4_5": {
+                isTrap = true;
+                const trapType = Math.floor(Math.random() * 4);
+                if (trapType === 0) {
+                    // Missing-part balance (4 + ? = 10)
+                    const targets = tier === 1 ? [8, 9, 10, 12] : [10, 12, 14, 15, 16, 18];
+                    const target = targets[Math.floor(Math.random() * targets.length)];
+                    const a = this.randomRange(2, target - 2);
+                    answer = target - a;
+                    left = a;
+                    right = target;
+                    opSymbol = "bal";
+                    promptText = Math.random() < 0.7 ? `${a} + ? = ${target}` : `? + ${a} = ${target}`;
+                    trapNote = `Watch out! It asks what goes WITH ${a} to make ${target}, not ${a} + ${target}.`;
+                    hintText = trapNote;
+                    customSteps = [
+                        { label: `Count up from ${a} to ${target}`, equation: `${target} − ${a} = ?`, answer }
+                    ];
+                } else if (trapType === 1) {
+                    // Zero / self-subtraction traps (8 + 0, 9 − 0, 7 − 7)
+                    const subType = Math.floor(Math.random() * 3);
+                    const n = this.randomRange(3, tier === 1 ? 12 : 18);
+                    left = n;
+                    if (subType === 0) {
+                        right = 0;
+                        opSymbol = "+";
+                        answer = n;
+                    } else if (subType === 1) {
+                        right = 0;
+                        opSymbol = "−";
+                        answer = n;
+                    } else {
+                        right = n;
+                        opSymbol = "−";
+                        answer = 0;
+                    }
+                    trapNote = "Adding or taking away 0 leaves the number unchanged; taking all of it leaves 0.";
+                    hintText = trapNote;
+                    customSteps = [
+                        { label: "Check zero carefully", equation: `${left} ${opSymbol} ${right} = ?`, answer }
+                    ];
+                } else if (trapType === 2) {
+                    // Sign-switch pairs (clearly check minus vs plus)
+                    left = this.randomRange(tier === 1 ? 7 : 9, tier === 1 ? 12 : 18);
+                    right = this.randomRange(2, Math.min(8, left - 2));
+                    opSymbol = "−";
+                    answer = left - right;
+                    trapNote = "Check the sign carefully: minus (−) makes the number smaller!";
+                    hintText = trapNote;
+                    customSteps = [
+                        { label: "Check the minus (−) sign", equation: `${left} − ${right} = ?`, answer }
+                    ];
+                } else {
+                    // Place-value / comparison traps
+                    if (Math.random() < 0.5) {
+                        const tens = tier >= 2 ? this.randomRange(1, 2) : 1;
+                        const ones = this.randomRange(1, 9);
+                        left = tens;
+                        right = ones;
+                        opSymbol = "pv";
+                        answer = tens * 10 + ones;
+                        promptText = `${tens} ${tens === 1 ? "ten" : "tens"} and ${ones} ${ones === 1 ? "one" : "ones"} = ?`;
+                        trapNote = `Careful! ${tens} ${tens === 1 ? "ten is" : "tens is"} ${tens * 10}, not ${tens}. Put tens first, then ones.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Convert tens to ones", equation: `${tens * 10} + ${ones} = ?`, answer }
+                        ];
+                    } else {
+                        const ones = this.randomRange(2, 9);
+                        const total = 10 + ones;
+                        left = 10;
+                        right = total;
+                        opSymbol = "pv10";
+                        answer = ones;
+                        promptText = `10 + ? = ${total}`;
+                        trapNote = `Watch the ? spot! It asks what goes with 10 to make ${total}, not 10 + ${total}.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Take away 10", equation: `${total} − 10 = ?`, answer }
+                        ];
+                    }
+                }
+                break;
+            }
+
+            case "traps_8_9": {
+                isTrap = true;
+                const trapType = Math.floor(Math.random() * 4);
+                if (trapType === 0) {
+                    // Order of operations (PEMDAS)
+                    const b = this.randomRange(2, tier >= 2 ? 8 : 6);
+                    const c = this.randomRange(2, tier >= 2 ? 8 : 6);
+                    const prod = b * c;
+                    if (Math.random() < 0.65) {
+                        const a = this.randomRange(2, 14);
+                        left = a;
+                        right = prod;
+                        opSymbol = "pemdas+";
+                        answer = a + prod;
+                        promptText = `${a} + ${b} × ${c} = ?`;
+                        trapNote = `Order of operations! Multiply (${b} × ${c} = ${prod}) BEFORE adding ${a}.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Multiply first (PEMDAS)", equation: `${b} × ${c} = ?`, answer: prod },
+                            { label: "Now add the first number", equation: `${a} + ${prod} = ?`, answer }
+                        ];
+                    } else {
+                        const d = prod + this.randomRange(2, 15);
+                        left = d;
+                        right = prod;
+                        opSymbol = "pemdas-";
+                        answer = d - prod;
+                        promptText = `${d} − ${b} × ${c} = ?`;
+                        trapNote = `Order of operations! Multiply (${b} × ${c} = ${prod}) BEFORE subtracting from ${d}.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Multiply first (PEMDAS)", equation: `${b} × ${c} = ?`, answer: prod },
+                            { label: "Now subtract", equation: `${d} − ${prod} = ?`, answer }
+                        ];
+                    }
+                } else if (trapType === 1) {
+                    // Zero & One traps
+                    const subRoll = Math.random();
+                    const a = this.randomRange(12, 49);
+                    const b = this.randomRange(3, 19);
+                    if (subRoll < 0.4) {
+                        left = a;
+                        right = b;
+                        opSymbol = "z0a";
+                        answer = b;
+                        promptText = `${a} × 0 + ${b} = ?`;
+                        trapNote = `Anything × 0 is 0! Multiply ${a} × 0 = 0 first, then add ${b}.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Anything × 0 is 0", equation: `${a} × 0 = ?`, answer: 0 },
+                            { label: "Now add", equation: `0 + ${b} = ?`, answer: b }
+                        ];
+                    } else if (subRoll < 0.75) {
+                        left = b;
+                        right = a;
+                        opSymbol = "z0b";
+                        answer = b;
+                        promptText = `${b} + ${a} × 0 = ?`;
+                        trapNote = `Watch out! Multiply ${a} × 0 = 0 first — only ${b} remains.`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Multiply by 0 first", equation: `${a} × 0 = ?`, answer: 0 },
+                            { label: `Add to ${b}`, equation: `${b} + 0 = ?`, answer: b }
+                        ];
+                    } else {
+                        const p1 = this.randomRange(5, 19);
+                        const p2 = this.randomRange(4, 15);
+                        left = p1 + p2;
+                        right = b;
+                        opSymbol = "z0p";
+                        answer = b;
+                        promptText = `(${p1} + ${p2}) × 0 + ${b} = ?`;
+                        trapNote = `Anything inside ( ) multiplied by 0 turns into 0!`;
+                        hintText = trapNote;
+                        customSteps = [
+                            { label: "Parentheses × 0 is 0", equation: `(${p1} + ${p2}) × 0 = ?`, answer: 0 },
+                            { label: `Add ${b}`, equation: `0 + ${b} = ?`, answer: b }
+                        ];
+                    }
+                } else if (trapType === 2) {
+                    // Reverse equations (? − 17 = 25 or ? + 18 = 45)
+                    if (Math.random() < 0.6) {
+                        const sub = this.randomRange(12, tier >= 2 ? 38 : 26);
+                        const res = this.randomRange(15, 48);
+                        left = sub;
+                        right = res;
+                        opSymbol = "rev-";
+                        answer = res + sub;
+                        promptText = `? − ${sub} = ${res}`;
+                        trapNote = `Reverse equation! To undo subtracting ${sub}, ADD ${sub} to ${res}.`;
+                        hintText = trapNote;
+                        const rTens = Math.floor(sub / 10) * 10;
+                        const rOnes = sub % 10;
+                        if (rOnes > 0) {
+                            customSteps = [
+                                { label: "Add the tens", equation: `${res} + ${rTens} = ?`, answer: res + rTens },
+                                { label: "Add the ones", equation: `${res + rTens} + ${rOnes} = ?`, answer }
+                            ];
+                        } else {
+                            customSteps = [
+                                { label: "Undo minus by adding", equation: `${res} + ${sub} = ?`, answer }
+                            ];
+                        }
+                    } else {
+                        const add = this.randomRange(12, 28);
+                        const ans = this.randomRange(14, 39);
+                        const total = ans + add;
+                        left = add;
+                        right = total;
+                        opSymbol = "rev+";
+                        answer = ans;
+                        promptText = `? + ${add} = ${total}`;
+                        trapNote = `Reverse equation! Don't add ${total} + ${add} — subtract ${add} from ${total}.`;
+                        hintText = trapNote;
+                        customSteps = this.buildSteps({
+                            left: total,
+                            right: add,
+                            operator: "−",
+                            answer: ans,
+                            questionString: `${total} − ${add} = `
+                        });
+                    }
+                } else {
+                    // Curated Kid Cognitive Reflection Puzzles
+                    const idx = Math.floor(Math.random() * KID_CRT_PUZZLES.length);
+                    const puzzle = KID_CRT_PUZZLES[idx];
+                    left = idx;
+                    right = 0;
+                    opSymbol = "crt";
+                    answer = puzzle.answer;
+                    promptText = puzzle.promptText;
+                    trapNote = puzzle.trapNote;
+                    hintText = puzzle.trapNote;
+                    customSteps = puzzle.steps;
+                }
+                break;
+            }
+
             case "sub_range": {
                 const min = deckDef.min || 2;
                 const max = deckDef.max || 20;
@@ -834,17 +1509,28 @@ class MathGenerator {
             }
         }
 
-        return {
+        const questionString = promptText
+            ? promptText
+            : (right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `);
+
+        const problem = {
             left,
             right,
             operator: opSymbol,
             answer,
             visualHelper,
             hintText,
-            questionString: opSymbol === "^"
-                ? `${left}² = `
-                : (right !== null ? `${left} ${opSymbol} ${right} = ` : `Count = `)
+            isTrap,
+            trapNote,
+            promptText,
+            questionString
         };
+        if (customSteps) {
+            problem.steps = customSteps;
+        }
+        problem.steps = this.buildSteps(problem);
+        problem.estimate = this.buildEstimate(problem, ageId);
+        return problem;
     }
 }
 

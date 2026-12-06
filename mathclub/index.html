@@ -2,156 +2,91 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MathClub - Mental Math Cards &amp; Tips</title>
-    <meta name="description" content="Age-tailored Mental Math Cards, vertical flashcard practice, voice input, and mental math strategy tips for kids.">
-    <link rel="stylesheet" href="styles.css?v=4">
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7BM4FSL4YP"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-7BM4FSL4YP');
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MathClub — Think Slow</title>
+    <meta name="description" content="Calm, distraction-free System 2 mental math practice with step-by-step scaffolding and trap catching.">
+    <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
-    <!-- Top Header: Brand + Age Profile Switcher + View Tabs -->
+    <!-- Minimal Top Header -->
     <header class="top-bar">
-        <div class="logo-section" id="brand-home" title="Back to Mental Math Cards">
-            <div class="logo-icon">🃏</div>
-            <div class="logo-text">MathClub</div>
+        <div class="logo-section" id="brand-home" title="Back to Decks">
+            <span class="logo-text">MathClub</span>
         </div>
 
-        <!-- Primary Age Switcher: Defaulting to Age 4–5 and Age 8–9 -->
         <div class="age-switcher" role="group" aria-label="Select Age Profile">
             <button type="button" class="age-pill" data-age="age4" id="age-btn-age4">👧 Age 4–5</button>
             <button type="button" class="age-pill active" data-age="age8_9" id="age-btn-age8_9">👦 Age 8–9</button>
-            <select id="age-more-select" class="age-more-select" aria-label="Other Ages" title="More age modes">
-                <option value="">Other Ages…</option>
-                <option value="age6_7">Age 6–7 (1st–2nd)</option>
-                <option value="age10_plus">Age 10+ (Advanced)</option>
-            </select>
         </div>
 
         <div class="header-controls">
-            <button type="button" class="nav-btn active" id="nav-dashboard">🃏 Cards</button>
-            <button type="button" class="nav-btn" id="nav-tips">💡 Tips</button>
-            <span class="pts-pill" title="Total Points">
-                🏆 <strong id="user-pts">0</strong>
-            </span>
+            <button type="button" class="nav-btn" id="nav-tips">Strategies</button>
             <button type="button" class="sound-toggle-btn" id="btn-toggle-sound" title="Toggle Sound">
                 <span id="sound-icon">🔊</span>
             </button>
         </div>
     </header>
 
-    <!-- Main Container -->
     <main>
 
-        <!-- ================= VIEW 1: MENTAL MATH CARDS MENU ================= -->
+        <!-- ================= VIEW 1: CALM DECKS DASHBOARD ================= -->
         <section id="view-dashboard" class="view-section active">
-            <div class="cards-menu-layout">
-
-                <!-- Left Card: Classic "Mental Math Cards" Operation Stack -->
+            <div class="dashboard-center">
                 <div class="menu-card-paper">
                     <div class="menu-card-header">
-                        <h1 class="menu-card-title">Mental Math Cards</h1>
-                        <div class="menu-card-subtitle" id="active-age-subtitle">👦 Age 8–9 • Mental Math Cards &amp; Tricks</div>
+                        <h1 class="menu-card-title">Think Slow Math</h1>
+                        <div class="menu-card-subtitle" id="active-age-subtitle">👦 Age 8–9 · Mental Math &amp; Reasoning</div>
                     </div>
 
-                    <!-- Mode Toggle: 12-Card Deck vs Timed Challenge -->
-                    <div class="session-mode-bar" role="group" aria-label="Session Mode">
-                        <button type="button" class="mode-chip active" data-mode="deck" id="mode-btn-deck">🃏 <span id="deck-count-label">12</span> Cards</button>
-                        <button type="button" class="mode-chip" data-mode="timed" id="mode-btn-timed">⏱ 1:50 Timed</button>
+                    <!-- 3-Option Mode Bar -->
+                    <div class="session-mode-bar" role="group" aria-label="Thinking Mode">
+                        <button type="button" class="mode-chip active" data-mode="step" id="mode-btn-step">🧩 Step-by-Step</button>
+                        <button type="button" class="mode-chip" data-mode="slow" id="mode-btn-slow">🐢 Slow Think</button>
+                        <button type="button" class="mode-chip" data-mode="fast" id="mode-btn-fast">⚡ Fast</button>
                     </div>
 
-                    <!-- Primary Operation Buttons (Addition, Subtraction, Multiplication, Division) -->
-                    <div class="deck-buttons-stack" id="primary-decks-list">
-                        <!-- Populated dynamically from AGE_PROFILES -->
-                    </div>
+                    <!-- Primary 5 Decks -->
+                    <div class="deck-buttons-stack" id="primary-decks-list"></div>
 
-                    <!-- More Cards Toggle + Drawer -->
+                    <!-- Discreet More Decks Toggle + Drawer -->
                     <button type="button" class="more-cards-btn" id="btn-toggle-more-cards">
-                        ▲ More Cards ▲
+                        More decks ▾
                     </button>
-                    <div class="deck-buttons-stack more-decks-drawer" id="more-decks-list" hidden>
-                        <!-- Populated dynamically from AGE_PROFILES -->
+                    <div class="deck-buttons-stack more-decks-drawer" id="more-decks-list" hidden></div>
+
+                    <!-- Quiet 1-line Footer Stat -->
+                    <div class="dash-footer-stat" id="dash-footer-stats">
+                        0 calm solves · 0 traps caught · 0 self-fixed
                     </div>
                 </div>
-
-                <!-- Right Column: Featured Mental Math Tip + Quick Scoreboard -->
-                <div class="side-info-col">
-                    <div class="tip-spotlight-card" id="spotlight-tip-card">
-                        <div class="tip-spotlight-header">
-                            <span class="tip-badge">💡 Featured Math Tip</span>
-                            <button type="button" class="link-btn" id="btn-see-all-tips">See All Tips →</button>
-                        </div>
-                        <h3 class="tip-spotlight-title" id="spotlight-tip-title">Left-to-Right Split (82 × 3)</h3>
-                        <div class="tip-formula-box" id="spotlight-tip-formula">
-                            82 × 3 → (80 × 3) + (2 × 3) = 240 + 6 = 246
-                        </div>
-                        <p class="tip-spotlight-body" id="spotlight-tip-body">
-                            In your head, multiply from LEFT to RIGHT! Do the tens first (80 × 3 = 240), then add the ones (2 × 3 = 6).
-                        </p>
-                        <div class="tip-spotlight-actions">
-                            <button type="button" class="btn-try-tip" id="btn-next-tip">↻ Next Tip</button>
-                            <button type="button" class="btn-try-tip primary" id="btn-practice-tip">▶ Practice This Trick</button>
-                        </div>
-                    </div>
-
-                    <div class="mini-scoreboard">
-                        <div class="mini-stat">
-                            <span class="mini-stat-label">Cards Solved</span>
-                            <strong class="mini-stat-val" id="dash-completed">0</strong>
-                        </div>
-                        <div class="mini-stat">
-                            <span class="mini-stat-label">Accuracy</span>
-                            <strong class="mini-stat-val color-success" id="dash-accuracy">100%</strong>
-                        </div>
-                        <div class="mini-stat">
-                            <span class="mini-stat-label">Best Streak</span>
-                            <strong class="mini-stat-val color-warning" id="dash-ppm">0 🔥</strong>
-                        </div>
-                    </div>
-                </div>
-
             </div>
         </section>
 
-        <!-- ================= VIEW 2: STACKED FLASHCARD + 3x4 KEYPAD ================= -->
+        <!-- ================= VIEW 2: CALM THINKING CARD + 3x4 KEYPAD ================= -->
         <section id="view-play" class="view-section">
             <div class="flashcard-stage-grid">
 
-                <!-- Left: Stacked Vertical Flashcard (Inspired by Mental Math Cards) -->
+                <!-- Left: Calm Thinking Card -->
                 <div class="flashcard-paper" id="flashcard-paper">
-                    <canvas id="fx-canvas" class="fx-canvas"></canvas>
+                    <input type="text" inputmode="none" readonly="readonly" id="hidden-mobile-input" style="position: absolute; opacity: 0; width: 1px; height: 1px; top: 0; left: 0; border: none; padding: 0; z-index: -1;" autocomplete="off" />
 
-                    <!-- Big Translucent Green Checkmark Overlay -->
-                    <div class="big-check-overlay" id="card-check-overlay" aria-hidden="true">✓</div>
-
-                    <!-- Top Bar Inside Flashcard -->
+                    <!-- Minimal Card Header -->
                     <div class="flashcard-top-row">
-                        <button type="button" class="card-back-btn" id="btn-quit-game" title="Back to Card Decks">&lt; Cards</button>
-                        <div class="right-wrong-pill">
-                            <span class="rw-right">RIGHT: <strong id="stat-right">0</strong></span>
-                            <span class="rw-sep">|</span>
-                            <span class="rw-wrong">WRONG: <strong id="stat-wrong">0</strong></span>
+                        <button type="button" class="card-back-btn" id="btn-quit-game" title="Back to Decks">&lt; Decks</button>
+                        <span class="card-deck-tag" id="game-title">Addition (+)</span>
+                        <div class="card-top-right">
+                            <span class="card-meta-text" id="game-time">1 / 12</span>
+                            <button type="button" class="pad-toggle-btn" id="btn-toggle-pad" title="Scratchpad">✏️ Pad</button>
                         </div>
                     </div>
 
-                    <div class="flashcard-sub-row">
-                        <span class="card-meta-text">Score: <strong id="game-score">0</strong></span>
-                        <span class="card-deck-tag" id="game-title">Addition (+)</span>
-                        <span class="card-meta-text" id="game-time">Q: 1/12</span>
-                    </div>
-
-                    <!-- Visual Emoji Helper (Shown in Age 4 Mode!) -->
+                    <!-- Visual Emoji Helper (Optional for early learners) -->
                     <div class="visual-helper-box" id="visual-helper-box" hidden></div>
 
-                    <!-- Stacked Vertical Equation (Right-Aligned like Mental Math Cards) -->
-                    <div class="stacked-equation-wrap">
+                    <!-- Equation / Word-Puzzle Stage -->
+                    <div class="stacked-equation-wrap" id="equation-stage">
+                        <!-- Vertical Stacked Equation -->
                         <div class="stacked-equation" id="equation-text">
                             <div class="stack-row stack-top" id="stack-top">82</div>
                             <div class="stack-row stack-bottom">
@@ -160,28 +95,61 @@
                             </div>
                             <div class="stack-divider"></div>
                             <div class="stack-row stack-answer" id="input-carrier">
-                                <span class="typing-value-input" id="typing-input">?</span>
-                                <input type="text" inputmode="none" readonly="readonly" id="hidden-mobile-input" style="position: absolute; opacity: 0; width: 1px; height: 1px; top: 0; left: 0; border: none; padding: 0; z-index: -1;" autocomplete="off" />
+                                <span class="typing-value-input placeholder" id="typing-input">?</span>
+                            </div>
+                        </div>
+
+                        <!-- Horizontal / Word-Puzzle Prompt (for Trap Catcher & CRT) -->
+                        <div class="prompt-text-box" id="prompt-text-box" hidden>
+                            <div class="prompt-question-text" id="prompt-question-text"></div>
+                            <div class="prompt-answer-pill" id="prompt-answer-pill">
+                                <span class="prompt-answer-label">Answer:</span>
+                                <span class="typing-value-input placeholder" id="prompt-typing-input">?</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Feedback / Hint Line + Voice Mode ("I'm listening...") -->
+                    <!-- Estimate Pre-Check Strip (Slow Think mode) -->
+                    <div class="estimate-box" id="estimate-box" hidden>
+                        <div class="estimate-header">
+                            <span class="estimate-prompt" id="estimate-prompt">Quick sanity check first:</span>
+                            <button type="button" class="estimate-skip-btn" id="btn-skip-estimate">Skip</button>
+                        </div>
+                        <div class="estimate-options" id="estimate-options"></div>
+                        <div class="estimate-feedback" id="estimate-feedback" hidden></div>
+                    </div>
+
+                    <!-- Step-by-Step Chain -->
+                    <div class="steps-box" id="steps-box" hidden>
+                        <div class="steps-list" id="steps-list"></div>
+                    </div>
+
+                    <!-- Calm Feedback + Action Row -->
                     <div class="flashcard-footer">
                         <div class="card-hint-banner" id="card-hint-banner" hidden></div>
-                        <button type="button" class="voice-listen-btn" id="btn-voice-listen" title="Say the answer out loud">
-                            <span id="voice-status-text">🎤 Tap to Speak Answer</span>
-                        </button>
+                        <div class="card-action-row">
+                            <button type="button" class="subtle-action-btn" id="btn-break-down" hidden>🧩 Break it down</button>
+                            <button type="button" class="voice-listen-btn" id="btn-voice-listen" hidden title="Say the answer out loud">
+                                <span id="voice-status-text">🎤 Speak</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Touch Scratchpad Overlay -->
+                    <div class="scratchpad-overlay" id="scratchpad-overlay" hidden>
+                        <div class="scratchpad-toolbar">
+                            <span class="scratchpad-label">Scratchpad</span>
+                            <div class="scratchpad-actions">
+                                <button type="button" class="pad-ctrl-btn" id="btn-pad-clear">Clear</button>
+                                <button type="button" class="pad-ctrl-btn primary" id="btn-pad-done">Done</button>
+                            </div>
+                        </div>
+                        <canvas id="scratchpad-canvas" class="scratchpad-canvas"></canvas>
                     </div>
                 </div>
 
-                <!-- Right: 3x4 Calculator Keypad (1-9, Clear, 0, Enter) -->
+                <!-- Right: Minimalist 3x4 Keypad -->
                 <div class="calc-pad-panel">
-                    <div class="calc-pad-header">
-                        <span id="calc-pad-label">Tap Answer or Use Keyboard</span>
-                        <span class="combo-pill" id="combo-badge" style="display:none;">🔥 <strong id="combo-multiplier">x2</strong></span>
-                    </div>
-
                     <div class="calc-grid" id="virtual-keyboard">
                         <button type="button" class="key-cap" id="key-1" data-key="1">1</button>
                         <button type="button" class="key-cap" id="key-2" data-key="2">2</button>
@@ -204,55 +172,53 @@
             </div>
         </section>
 
-        <!-- ================= VIEW 3: MENTAL MATH TIPS & TRICKS ================= -->
+        <!-- ================= VIEW 3: STRATEGIES GUIDE ================= -->
         <section id="view-tips" class="view-section">
             <div class="tips-container">
                 <div class="tips-header-row">
                     <div>
-                        <h2 class="tips-main-title" id="tips-view-title">💡 Mental Math Tips &amp; Tricks</h2>
-                        <p class="tips-main-sub" id="tips-view-sub">Clever shortcuts to solve problems in your head!</p>
+                        <h2 class="tips-main-title" id="tips-view-title">Thinking Strategies</h2>
+                        <p class="tips-main-sub" id="tips-view-sub">Calm mental shortcuts to break big problems into small pieces.</p>
                     </div>
-                    <button type="button" class="btn-try-tip primary" id="btn-back-to-cards">🃏 Back to Cards</button>
+                    <button type="button" class="action-btn btn-secondary btn-compact" id="btn-back-to-cards">&lt; Decks</button>
                 </div>
 
-                <div class="tips-grid" id="tips-cards-grid">
-                    <!-- Populated dynamically for the selected Age Profile -->
-                </div>
+                <div class="tips-grid" id="tips-cards-grid"></div>
             </div>
         </section>
 
     </main>
 
-    <!-- Round Complete Modal -->
+    <!-- Calm Round Summary Modal -->
     <div class="results-modal" id="results-modal">
         <div class="modal-content">
-            <h2 class="modal-header" id="modal-title">Deck Complete! 🎉</h2>
-            <div class="modal-stars" id="modal-stars">★ ★ ★</div>
+            <h2 class="modal-header" id="modal-title">Round Complete</h2>
+            <p class="modal-subnote" id="modal-subnote" hidden></p>
 
             <div class="modal-grid">
                 <div class="modal-stat-box">
-                    <span class="modal-stat-lb">Right / Wrong</span>
-                    <div class="modal-stat-num" id="modal-ppm">12 / 0</div>
+                    <span class="modal-stat-lb">Solved</span>
+                    <div class="modal-stat-num" id="modal-solved">10 / 10</div>
                 </div>
                 <div class="modal-stat-box">
-                    <span class="modal-stat-lb">Accuracy</span>
-                    <div class="modal-stat-num color-success" id="modal-accuracy">100%</div>
+                    <span class="modal-stat-lb">Self-Fixed</span>
+                    <div class="modal-stat-num color-accent" id="modal-self-fixed">0</div>
                 </div>
                 <div class="modal-stat-box">
-                    <span class="modal-stat-lb">Score</span>
-                    <div class="modal-stat-num color-primary" id="modal-score">120</div>
+                    <span class="modal-stat-lb">Traps Caught</span>
+                    <div class="modal-stat-num color-success" id="modal-traps-caught">0</div>
                 </div>
             </div>
 
             <div class="modal-actions">
-                <button type="button" class="action-btn btn-secondary" id="btn-close-modal">🃏 Pick Another Deck</button>
-                <button type="button" class="action-btn btn-primary" id="btn-retry-level">🔄 Play Again</button>
+                <button type="button" class="action-btn btn-secondary" id="btn-close-modal">Decks</button>
+                <button type="button" class="action-btn btn-primary" id="btn-retry-level">Practice Again</button>
             </div>
         </div>
     </div>
 
-    <script src="levels.js?v=6"></script>
-    <script src="audio.js?v=5"></script>
-    <script src="app.js?v=6"></script>
+    <script src="levels.js?v=9"></script>
+    <script src="audio.js?v=8"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>
