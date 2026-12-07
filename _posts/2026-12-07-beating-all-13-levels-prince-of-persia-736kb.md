@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Beating All 13 Levels of Prince of Persia (1989) with 736 KB of Neural Weights — and Why Raw-Key RL Hit a Wall at Room 5"
+title: "Beating Prince of Persia (1989) with 736 KB of Neural Weights"
 date: 2026-12-07 09:00:00 -0800
 tags: prince-of-persia causal-transformer mixture-of-experts dagger sdlpop zero-llm rl
 ---
@@ -29,16 +29,69 @@ Early on, I tried fine-tuning a single `94K` Causal Transformer jointly across L
 
 The clean systems fix was a **2-Model Mixture of Experts (MoE)**:
 
-```mermaid
-flowchart LR
-    State["Read-Only SDLPoP State\n(3x10 room grid, kid, guard)"] --> Fog["SimpleFogMap\n(1,802 LOC, blank-slate)"]
-    Fog --> Router{"Level <= 7?"}
-    Router -- "Levels 1–7 (Dungeon)" --> ModelA["Model A (LOCKED)\n94,210-param Causal Transformer\n90.5% eval_gate (19/21)"]
-    Router -- "Levels 8–13 (Palace)" --> ModelB["Model B (Cumulative)\n94,210-param Causal Transformer\n88.9% eval_gate (16/18)"]
-    ModelA --> Bridge["HeadlessPiBridge\n(5,676 LOC, 12-fps keys)"]
-    ModelB --> Bridge
-    Bridge --> Game["1989 Prince of Persia\n(SDLPoP C Engine)"]
-```
+<svg viewBox="0 0 820 230" width="100%" role="img" aria-label="2-Model Mixture of Experts architecture diagram" style="width:100%;height:auto;display:block;border-radius:10px;border:1px solid #334155;margin:1.25rem 0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
+  <defs>
+    <marker id="moe-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="moe-arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="moe-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="820" height="230" rx="10" fill="#0f172a"/>
+  <text x="14" y="21" fill="#e2e8f0" font-size="11.5" font-weight="700">2-Model Mixture of Experts (MoE)</text>
+  <text x="806" y="21" text-anchor="end" fill="#94a3b8" font-size="10">188,420 params • 736 KB float32 • 2.49 ms p50</text>
+  <line x1="14" y1="30" x2="806" y2="30" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Connectors -->
+  <line x1="130" y1="127" x2="140" y2="127" stroke="#64748b" stroke-width="1.6" marker-end="url(#moe-arr)"/>
+  <line x1="262" y1="127" x2="272" y2="127" stroke="#64748b" stroke-width="1.6" marker-end="url(#moe-arr)"/>
+  <path d="M 356 127 C 366 127, 364 79, 374 79" fill="none" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#moe-arr-a)"/>
+  <path d="M 356 127 C 366 127, 364 175, 374 175" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#moe-arr-b)"/>
+  <path d="M 548 79 C 558 79, 558 127, 566 127" fill="none" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#moe-arr-a)"/>
+  <path d="M 548 175 C 558 175, 558 127, 566 127" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#moe-arr-b)"/>
+  <line x1="688" y1="127" x2="698" y2="127" stroke="#64748b" stroke-width="1.6" marker-end="url(#moe-arr)"/>
+
+  <!-- 1. Read-Only SDLPoP State -->
+  <rect x="10" y="88" width="120" height="78" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="70" y="112" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">Read-Only</text>
+  <text x="70" y="126" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">SDLPoP State</text>
+  <text x="70" y="145" text-anchor="middle" fill="#93c5fd" font-size="8.5">(3x10 grid, kid, guard)</text>
+
+  <!-- 2. SimpleFogMap -->
+  <rect x="142" y="88" width="120" height="78" rx="8" fill="#1e293b" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="202" y="121" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">SimpleFogMap</text>
+  <text x="202" y="140" text-anchor="middle" fill="#67e8f9" font-size="8.5">(1,802 LOC, blank-slate)</text>
+
+  <!-- 3. Router -->
+  <rect x="274" y="88" width="82" height="78" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="315" y="121" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="600">Router</text>
+  <text x="315" y="140" text-anchor="middle" fill="#fcd34d" font-size="9">(Level &lt;= 7?)</text>
+
+  <!-- 4a. Model A -->
+  <rect x="376" y="42" width="172" height="74" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="462" y="73" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">Model A (LOCKED, L1–7)</text>
+  <text x="462" y="92" text-anchor="middle" fill="#93c5fd" font-size="9.5">94,210 params • 90.5%</text>
+
+  <!-- 4b. Model B -->
+  <rect x="376" y="138" width="172" height="74" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="462" y="169" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="600">Model B (Cumulative, L8–13)</text>
+  <text x="462" y="188" text-anchor="middle" fill="#ddd6fe" font-size="9.5">94,210 params • 94.4%</text>
+
+  <!-- 5. HeadlessPiBridge -->
+  <rect x="568" y="88" width="120" height="78" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+  <text x="628" y="121" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">HeadlessPiBridge</text>
+  <text x="628" y="140" text-anchor="middle" fill="#6ee7b7" font-size="8.5">(5,676 LOC, 12-fps keys)</text>
+
+  <!-- 6. 1989 Prince of Persia -->
+  <rect x="700" y="88" width="110" height="78" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="755" y="112" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">1989 Prince</text>
+  <text x="755" y="126" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">of Persia</text>
+  <text x="755" y="145" text-anchor="middle" fill="#cbd5e1" font-size="8.5">(SDLPoP C Engine)</text>
+</svg>
 
 - **Model A (`models/pop_transformer_l1234567_all7.json`, `1.03 MiB` JSON / `368 KB` float32):** Frozen and locked after passing **`7 / 7`** (`90.5%`, `19/21`, `0.19` avg deaths) and clearing **`216 / 259` (`83.4%`)** episodes during a live YouTube broadcast. Never touched again.
 - **Model B (`models/pop_transformer_l8_13.json`, `1.03 MiB` JSON / `368 KB` float32):** Grown cumulatively on Colab T4 GPU (`L8 → L8–9 → L8–10 → L8–11 → L8–12 → L8–13`), gated at every step with `eval_gate.py` across *all* prior Palace levels.
