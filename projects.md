@@ -4,6 +4,8 @@ title: Projects
 permalink: /projects/
 ---
 
+- #### [33...Qe2+!! — Why the World Champion Resigned](/qe2-brilliant/)
+An interactive tactical breakdown of Javokhir Sindarov's stunning queen sacrifice (`33...Qe2+!!`) against World Champion D. Gukesh in Game 12 of the 2026 FIDE World Chess Championship. Test White's only **2 legal replies** (`34. Kb1` and `34. Bxe2`) directly on the board, explore all **5 forced losing branches** with animated SVG checkmate beams and GM commentary, run the **Auto-Tour**, or flip through the 3 **Nano Banana** broadcast slides.
 - #### [Road Fighter (Classic 1985 NES 8-Bit Edition)](/road-fighter/) ([GitHub](https://github.com/MahadevanSrinivasan/road-fighter))
 A clean-room 8-bit pixel-art recreation of the 1985 NES highway racer built at crisp `320×240` (`4:3`) with 2A03 chiptune synthesis—playable in the browser and natively on RetroPie / Raspberry Pi (`C99 + SDL2`, `road_fighter.c` on GitHub)! Blast up to `400 km/h` across **4 classic courses** (**Grassland Highway**, **Ocean Suspension Bridge**, **Tropical Seashore**, **Mountain Forest Pass**) in **Level 1** or **Level 2**, shifting **Low -> High** gears, counter-steering out of skids, catching shimmering **Rainbow Fuel Cars**, spotting the caped **Sky-Hero** bonus cameo, and tracking progress on the vertical NES HUD sidebar.
 - #### [Patchwork Big Adventure: 3D Crafted World Explorer](/patchwork-big-adventure/) ([GitHub](https://github.com/MahadevanSrinivasan/patchwork-big-adventure))
