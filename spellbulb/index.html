@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SpellBulb</title>
   <meta name="description" content="Minimalist SpellBulb spelling practice web app with browser speech synthesis and LCS character diff.">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7BM4FSL4YP"></script>
   <script>
@@ -41,6 +41,23 @@
   <main class="stage-wrapper">
     <!-- Active Spelling Stage -->
     <section id="practice-stage" class="stage" aria-label="Spelling Practice">
+      <!-- Discreet Age 4-5 mode toggle (Pre-Reader 2x2 tap vs Typing) -->
+      <div id="age4-mode-pill" class="age4-mode-pill" role="group" aria-label="Age 4 to 5 Practice Mode" hidden>
+        <button type="button" class="age4-submode-btn active" data-submode="prereader" id="submode-prereader-btn">🔤 Letters (Pre-Reader)</button>
+        <button type="button" class="age4-submode-btn" data-submode="typing" id="submode-typing-btn">⌨️ Type Words</button>
+      </div>
+
+      <!-- Pre-Reader Age 4-5 Visual 2x2 Tap Stage -->
+      <div id="prereader-stage" class="prereader-stage" hidden>
+        <div class="prereader-header">
+          <div id="prereader-prompt" class="prereader-prompt" aria-live="polite"></div>
+          <button type="button" id="prereader-hear-btn" class="hear-word-btn prereader-hear-btn" title="Hear letter or word (Alt+P)">
+            🔊 Hear
+          </button>
+        </div>
+        <div id="prereader-choices" class="prereader-choices" role="group" aria-label="Answer Choices"></div>
+      </div>
+
       <!-- Hidden by default; enabled only when ?aids=... URL parameter is present -->
       <div id="word-aids" class="word-aids" hidden></div>
 
@@ -118,6 +135,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

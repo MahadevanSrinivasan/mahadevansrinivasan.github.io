@@ -999,6 +999,7 @@
     theme: 'spellbulb_theme',
     customWords: 'spellbulb_custom_words',
     ageMode: 'spellbulb_age_mode',
+    age4SubMode: 'spellbulb_age4_submode',
     mastery: 'spellbulb_mastery_v1'
   };
 
@@ -1014,10 +1015,65 @@
 
   const ROUND_LENGTH = 10;
 
+  // ================= Age 4-5 Pre-Reader Constants =================
+  const PREREADER_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const PREREADER_VOWELS = ['A', 'E', 'I', 'O', 'U'];
+  const PREREADER_CONSONANTS = 'BCDFGHKLMNPRSTW';
+  const PREREADER_DISTINCT_LETTERS = 'abdefghijlmnqrty';
+  const PREREADER_LOOKALIKE_GROUPS = [
+    ['b', 'd', 'p', 'q'],
+    ['m', 'n', 'u', 'w'],
+    ['f', 't', 'i', 'l'],
+    ['c', 'e', 'o', 'a'],
+    ['g', 'j', 'y', 'q'],
+    ['h', 'n', 'r', 'k'],
+    ['v', 'w', 'x', 'y'],
+    ['s', 'z', 'c', 'e']
+  ];
+  const AGE4_WORD_LABELS = {
+    cat: 'Furry pet',
+    dog: 'Wags tail',
+    sun: 'Day star',
+    hat: 'On head',
+    pig: 'Farm pet',
+    bed: 'Sleep in',
+    cup: 'Drink milk',
+    bus: 'School ride',
+    red: 'Apple color',
+    box: 'Hold toys',
+    fox: 'Bushy tail',
+    map: 'Find way',
+    pen: 'Write name',
+    run: 'Go fast',
+    hop: 'Bunny jump',
+    bug: 'Tiny insect',
+    fan: 'Blows air',
+    jam: 'On toast',
+    net: 'Catch bug',
+    pot: 'Cook soup',
+    sit: 'On chair',
+    top: 'High up',
+    van: 'Big car',
+    wet: 'In rain',
+    zip: 'Close coat'
+  };
+  const PREREADER_EXTRA_3_WORDS = [
+    { word: 'box', difficulty: 'easy', hints: ['Starts with b: b-o-x'] },
+    { word: 'bug', difficulty: 'easy', hints: ['Short u in the middle: b-u-g'] },
+    { word: 'pot', difficulty: 'easy', hints: ['Short o in the middle: p-o-t'] },
+    { word: 'run', difficulty: 'easy', hints: ['Short u in the middle: r-u-n'] },
+    { word: 'sit', difficulty: 'easy', hints: ['Short i in the middle: s-i-t'] },
+    { word: 'top', difficulty: 'easy', hints: ['Short o in the middle: t-o-p'] },
+    { word: 'van', difficulty: 'easy', hints: ['Rhymes with fan: v-a-n'] },
+    { word: 'wet', difficulty: 'easy', hints: ['Rhymes with net: w-e-t'] },
+    { word: 'zip', difficulty: 'easy', hints: ['Starts with z: z-i-p'] }
+  ];
+
   // ================= Application State =================
   const state = {
     wordBank: [...EMBEDDED_WORD_BANK],
     ageMode: 'age8_9',
+    age4SubMode: 'prereader',
     tier: 'easy',
     score: 0,
     streak: 0,
@@ -1043,10 +1099,16 @@
   // ================= DOM References =================
   const dom = {
     ageButtons: Array.from(document.querySelectorAll('.age-mode-btn')),
+    age4ModePill: document.getElementById('age4-mode-pill'),
+    age4SubmodeButtons: Array.from(document.querySelectorAll('.age4-submode-btn')),
     tierButtons: Array.from(document.querySelectorAll('.tier-btn')),
     statusReadout: document.getElementById('status-readout'),
     themeToggle: document.getElementById('theme-toggle'),
     practiceStage: document.getElementById('practice-stage'),
+    prereaderStage: document.getElementById('prereader-stage'),
+    prereaderPrompt: document.getElementById('prereader-prompt'),
+    prereaderHearBtn: document.getElementById('prereader-hear-btn'),
+    prereaderChoices: document.getElementById('prereader-choices'),
     hearWordBtn: document.getElementById('hear-word-btn'),
     wordAids: document.getElementById('word-aids'),
     spellForm: document.getElementById('spell-form'),
@@ -1070,6 +1132,10 @@
     nextRoundBtn: document.getElementById('next-round-btn'),
     touchKb: document.getElementById('sb-touch-kb')
   };
+
+  function isPrereaderMode() {
+    return state.ageMode === 'age4_5' && state.age4SubMode !== 'typing';
+  }
 
   function getActiveWordBank() {
     return state.ageMode === 'age4_5' ? AGE_4_5_WORD_BANK : state.wordBank;
@@ -1133,6 +1199,11 @@
       const savedAge = localStorage.getItem(STORAGE_KEYS.ageMode);
       if (savedAge === 'age4_5' || savedAge === 'age8_9') {
         state.ageMode = savedAge;
+      }
+
+      const savedSubMode = localStorage.getItem(STORAGE_KEYS.age4SubMode);
+      if (savedSubMode === 'prereader' || savedSubMode === 'typing') {
+        state.age4SubMode = savedSubMode;
       }
 
       const rawMastery = localStorage.getItem(STORAGE_KEYS.mastery);
@@ -1212,8 +1283,7 @@
           localStorage.setItem(STORAGE_KEYS.score, String(state.score));
         } catch (_) {}
       }
-      updateTierButtonsUI();
-      updateStatusReadout();
+      updateTopBar();
     } catch (_) {
       // Silently ignore when running on static GitHub Pages without Chief of Staff backend
     }
@@ -1227,6 +1297,7 @@
       localStorage.setItem(STORAGE_KEYS.streak, String(state.streak));
       localStorage.setItem(STORAGE_KEYS.tier, state.tier);
       localStorage.setItem(STORAGE_KEYS.ageMode, state.ageMode);
+      localStorage.setItem(STORAGE_KEYS.age4SubMode, state.age4SubMode);
       localStorage.setItem(STORAGE_KEYS.mastery, JSON.stringify(state.masteryByAge));
     } catch (_) {
       // Ignore storage write errors
@@ -1355,13 +1426,28 @@
         utterance.voice = state.preferredVoice;
       }
 
-      dom.hearWordBtn.classList.add('speaking');
-      utterance.onend = () => dom.hearWordBtn.classList.remove('speaking');
-      utterance.onerror = () => dom.hearWordBtn.classList.remove('speaking');
+      if (dom.hearWordBtn) dom.hearWordBtn.classList.add('speaking');
+      if (dom.prereaderHearBtn) dom.prereaderHearBtn.classList.add('speaking');
+      const clearSpeaking = () => {
+        if (dom.hearWordBtn) dom.hearWordBtn.classList.remove('speaking');
+        if (dom.prereaderHearBtn) dom.prereaderHearBtn.classList.remove('speaking');
+      };
+      utterance.onend = clearSpeaking;
+      utterance.onerror = clearSpeaking;
 
       window.speechSynthesis.speak(utterance);
     } catch (_) {
-      dom.hearWordBtn.classList.remove('speaking');
+      if (dom.hearWordBtn) dom.hearWordBtn.classList.remove('speaking');
+      if (dom.prereaderHearBtn) dom.prereaderHearBtn.classList.remove('speaking');
+    }
+  }
+
+  function pronounceActiveItem(item) {
+    if (!item) return;
+    if (item.isPrereader && item.speakText) {
+      pronounceWord(item.speakText);
+    } else if (item.word) {
+      pronounceWord(item.word);
     }
   }
 
@@ -1530,6 +1616,539 @@
       .replace(/"/g, '&quot;');
   }
 
+  // ================= Age 4-5 Pre-Reader RSI Generator =================
+  function randomChoice(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function getPrereaderWordsByLength(wordLen) {
+    const byWord = new Map();
+    AGE_4_5_WORD_BANK.forEach((entry) => {
+      if (entry && typeof entry.word === 'string') {
+        const clean = entry.word.trim().toLowerCase();
+        if (clean.length === wordLen) {
+          byWord.set(clean, {
+            word: clean,
+            difficulty: entry.difficulty || 'easy',
+            hints: Array.isArray(entry.hints) ? entry.hints : []
+          });
+        }
+      }
+    });
+    if (wordLen === 3) {
+      PREREADER_EXTRA_3_WORDS.forEach((entry) => {
+        const clean = entry.word.trim().toLowerCase();
+        if (!byWord.has(clean)) {
+          byWord.set(clean, entry);
+        }
+      });
+    }
+    return Array.from(byWord.values());
+  }
+
+  function findPrereaderWordEntry(wordStr, requiredLen) {
+    const clean = (wordStr || '').trim().toLowerCase();
+    if (!clean) return null;
+    if (requiredLen && clean.length !== requiredLen) return null;
+    const pool = getPrereaderWordsByLength(clean.length);
+    return pool.find((e) => e.word === clean) || null;
+  }
+
+  function pickLetterDistractors(targetCh, uppercase, preferLookalikes) {
+    const lowerTarget = (targetCh || 'a').toLowerCase();
+    const pool = [];
+    if (preferLookalikes) {
+      PREREADER_LOOKALIKE_GROUPS.forEach((grp) => {
+        if (grp.includes(lowerTarget)) {
+          grp.forEach((ch) => {
+            if (ch !== lowerTarget && !pool.includes(ch)) {
+              pool.push(ch);
+            }
+          });
+        }
+      });
+    }
+    if (pool.length < 3) {
+      PREREADER_LOOKALIKE_GROUPS.forEach((grp) => {
+        if (grp.includes(lowerTarget)) {
+          grp.forEach((ch) => {
+            if (ch !== lowerTarget && !pool.includes(ch)) {
+              pool.push(ch);
+            }
+          });
+        }
+      });
+      const rest = shuffleArray(
+        PREREADER_ALPHABET.toLowerCase()
+          .split('')
+          .filter((ch) => ch !== lowerTarget && !pool.includes(ch))
+      );
+      rest.forEach((ch) => pool.push(ch));
+    }
+    const chosen = pool.slice(0, 3);
+    if (chosen.length < 3) {
+      const alphaLower = PREREADER_ALPHABET.toLowerCase().split('');
+      for (let i = 0; i < alphaLower.length && chosen.length < 3; i++) {
+        if (alphaLower[i] !== lowerTarget && !chosen.includes(alphaLower[i])) {
+          chosen.push(alphaLower[i]);
+        }
+      }
+    }
+    return chosen.slice(0, 3).map((ch) => (uppercase ? ch.toUpperCase() : ch.toLowerCase()));
+  }
+
+  function makeCloseWordChoices(word) {
+    const target = (word || '').trim().toUpperCase();
+    const variants = [target];
+    const seen = new Set([target]);
+    const indices = [];
+    for (let i = 0; i < target.length; i++) {
+      indices.push(i);
+    }
+
+    for (let attempt = 0; attempt < 40 && variants.length < 4; attempt++) {
+      const pos = randomChoice(indices);
+      const origCh = target[pos];
+      const replPool = PREREADER_VOWELS.includes(origCh)
+        ? PREREADER_VOWELS
+        : PREREADER_CONSONANTS.split('');
+      const newCh = randomChoice(replPool);
+      if (newCh === origCh) continue;
+      const cand = target.slice(0, pos) + newCh + target.slice(pos + 1);
+      if (!seen.has(cand)) {
+        seen.add(cand);
+        variants.push(cand);
+      }
+    }
+
+    for (let idxPos = 0; idxPos < indices.length && variants.length < 4; idxPos++) {
+      const pos = indices[idxPos];
+      for (let aIdx = 0; aIdx < PREREADER_ALPHABET.length && variants.length < 4; aIdx++) {
+        const cand = target.slice(0, pos) + PREREADER_ALPHABET[aIdx] + target.slice(pos + 1);
+        if (!seen.has(cand)) {
+          seen.add(cand);
+          variants.push(cand);
+        }
+      }
+    }
+
+    return shuffleArray(variants.slice(0, 4));
+  }
+
+  function pickPrereaderWordEntry(wordLen, reviewTarget, usedTargets) {
+    const used = usedTargets || new Set();
+    if (reviewTarget) {
+      const found = findPrereaderWordEntry(reviewTarget, wordLen);
+      if (found) return found;
+    }
+    const bank = getPrereaderWordsByLength(wordLen);
+    const fresh = bank.filter((e) => !used.has(e.word));
+    return randomChoice(fresh.length > 0 ? fresh : bank);
+  }
+
+  function buildPrereaderItem(tier, bucket, reviewTarget, usedTargets, fmtOverride) {
+    const normTier = TIER_POINTS[tier] ? tier : 'easy';
+    const used = usedTargets || new Set();
+    const pts = TIER_POINTS[normTier] || 10;
+
+    let fmt = fmtOverride || '';
+    if (!fmt) {
+      if (reviewTarget && reviewTarget.indexOf('letter:') === 0) {
+        fmt = normTier !== 'easy' ? 'match_case' : randomChoice(['match_case', 'abc_next']);
+      } else if (reviewTarget) {
+        const cleanRw = reviewTarget.trim().toLowerCase();
+        if (cleanRw.length === 4) {
+          fmt = 'match_word_4';
+        } else if (normTier === 'medium') {
+          fmt = 'match_word';
+        } else if (normTier === 'hard') {
+          fmt = randomChoice(['spot_close_word', 'missing_vowel_tap']);
+        } else if (normTier === 'stretch') {
+          fmt = 'missing_letter_tap';
+        } else {
+          fmt = 'match_word';
+        }
+      } else {
+        const roll = Math.random();
+        if (normTier === 'easy') {
+          fmt = roll < 0.5 ? 'match_case' : 'abc_next';
+        } else if (normTier === 'medium') {
+          if (roll < 0.5) {
+            fmt = 'match_word';
+          } else if (roll < 0.75) {
+            fmt = 'abc_missing';
+          } else {
+            fmt = 'match_case';
+          }
+        } else if (normTier === 'hard') {
+          fmt = roll < 0.6 ? 'spot_close_word' : 'missing_vowel_tap';
+        } else {
+          fmt = roll < 0.5 ? 'match_word_4' : 'missing_letter_tap';
+        }
+      }
+    }
+
+    if (fmt === 'match_case') {
+      const preferTricky = normTier !== 'easy';
+      let targetLower = 'a';
+      if (reviewTarget && reviewTarget.indexOf('letter:') === 0) {
+        const rawCh = reviewTarget.slice(7, 8).toLowerCase();
+        targetLower = /^[a-z]$/.test(rawCh)
+          ? rawCh
+          : randomChoice(PREREADER_ALPHABET.toLowerCase().split(''));
+      } else if (preferTricky) {
+        const trickyPool = [];
+        PREREADER_LOOKALIKE_GROUPS.slice(0, 3).forEach((grp) => {
+          grp.forEach((ch) => trickyPool.push(ch));
+        });
+        const fresh = trickyPool.filter((ch) => !used.has('letter:' + ch));
+        targetLower = randomChoice(fresh.length > 0 ? fresh : trickyPool);
+      } else {
+        const distinctPool = PREREADER_DISTINCT_LETTERS.split('');
+        const fresh = distinctPool.filter((ch) => !used.has('letter:' + ch));
+        targetLower = randomChoice(
+          fresh.length > 0 ? fresh : PREREADER_ALPHABET.toLowerCase().split('')
+        );
+      }
+
+      const askSmall = Math.random() < 0.5;
+      const modelCh = askSmall ? targetLower.toUpperCase() : targetLower.toLowerCase();
+      const ansCh = askSmall ? targetLower.toLowerCase() : targetLower.toUpperCase();
+      const distractors = pickLetterDistractors(targetLower, !askSmall, preferTricky);
+      const choices = shuffleArray([ansCh].concat(distractors));
+      const askLine = askSmall ? 'Find small letter:' : 'Find BIG letter:';
+      const rule = askSmall
+        ? 'Big ' + modelCh + ' matches small ' + ansCh + '.'
+        : 'Small ' + modelCh + ' matches BIG ' + ansCh + '.';
+      const wordKey = 'letter:' + targetLower;
+
+      return {
+        isPrereader: true,
+        format: 'match_case',
+        tier: normTier,
+        bucket: bucket || 'core',
+        word: wordKey,
+        displayWord: ansCh,
+        speakText: 'Letter ' + targetLower.toUpperCase(),
+        choices: choices,
+        answer: ansCh,
+        clueLine: '',
+        spacedLine: '',
+        modelLine: modelCh,
+        askLine: askLine,
+        rule: rule,
+        points: pts
+      };
+    }
+
+    if (fmt === 'abc_next' || fmt === 'abc_missing') {
+      const idxCandidates = [];
+      for (let k = 0; k <= PREREADER_ALPHABET.length - 3; k++) {
+        idxCandidates.push(k);
+      }
+      const offset = fmt === 'abc_next' ? 2 : 1;
+      let idx = 0;
+
+      if (reviewTarget && reviewTarget.indexOf('letter:') === 0) {
+        const chUp = reviewTarget.slice(7, 8).toUpperCase();
+        const pos = PREREADER_ALPHABET.indexOf(chUp);
+        if (pos >= 0) {
+          idx = Math.max(0, Math.min(PREREADER_ALPHABET.length - 3, pos - offset));
+        } else {
+          idx = randomChoice(idxCandidates);
+        }
+      } else {
+        const freshIdx = idxCandidates.filter(
+          (i) => !used.has('letter:' + PREREADER_ALPHABET[i + offset].toLowerCase())
+        );
+        idx = randomChoice(freshIdx.length > 0 ? freshIdx : idxCandidates);
+      }
+
+      const l1 = PREREADER_ALPHABET[idx];
+      const l2 = PREREADER_ALPHABET[idx + 1];
+      const l3 = PREREADER_ALPHABET[idx + 2];
+      const ansCh = fmt === 'abc_next' ? l3 : l2;
+      const seqLine = fmt === 'abc_next' ? l1 + '  ' + l2 + '  _' : l1 + '  _  ' + l3;
+      const askLine = fmt === 'abc_next' ? 'What letter comes next?' : 'Missing letter:';
+      const rule = fmt === 'abc_next'
+        ? 'In the ABCs: ' + l1 + ', ' + l2 + ', ' + l3 + '.'
+        : 'Between ' + l1 + ' and ' + l3 + ' comes ' + l2 + '.';
+      const speakText = fmt === 'abc_next'
+        ? l1 + ', ' + l2 + ', what letter comes next?'
+        : l1 + ', blank, ' + l3 + '. What letter is missing?';
+
+      const distractors = pickLetterDistractors(ansCh, true, false);
+      const choices = shuffleArray([ansCh].concat(distractors));
+      const wordKey = 'letter:' + ansCh.toLowerCase();
+
+      return {
+        isPrereader: true,
+        format: fmt,
+        tier: normTier,
+        bucket: bucket || 'core',
+        word: wordKey,
+        displayWord: ansCh,
+        speakText: speakText,
+        choices: choices,
+        answer: ansCh,
+        clueLine: '',
+        spacedLine: '',
+        modelLine: seqLine,
+        askLine: askLine,
+        rule: rule,
+        points: pts
+      };
+    }
+
+    if (fmt === 'match_word') {
+      const entry = pickPrereaderWordEntry(3, reviewTarget, used);
+      const targetWord = entry.word;
+      const targetUp = targetWord.toUpperCase();
+      const allThree = getPrereaderWordsByLength(3)
+        .map((e) => e.word.toUpperCase())
+        .filter((w) => w !== targetUp);
+      const distinctFirst = allThree.filter((w) => w[0] !== targetUp[0]);
+      const pool = distinctFirst.length >= 3 ? distinctFirst : allThree;
+      const distractors = shuffleArray(pool).slice(0, 3);
+      const choices = shuffleArray([targetUp].concat(distractors));
+
+      return {
+        isPrereader: true,
+        format: 'match_word',
+        tier: normTier,
+        bucket: bucket || 'core',
+        word: targetWord,
+        displayWord: targetUp,
+        speakText: targetWord,
+        choices: choices,
+        answer: targetUp,
+        clueLine: '',
+        spacedLine: '',
+        modelLine: targetUp,
+        askLine: 'Tap the SAME word:',
+        rule: 'Match all 3 letters: ' + targetUp + '.',
+        points: pts
+      };
+    }
+
+    if (fmt === 'spot_close_word' || fmt === 'match_word_4') {
+      const wordLen = fmt === 'match_word_4' ? 4 : 3;
+      const entry = pickPrereaderWordEntry(wordLen, reviewTarget, used);
+      const targetWord = entry.word;
+      const targetUp = targetWord.toUpperCase();
+      const choices = makeCloseWordChoices(targetUp);
+      const askLine = fmt === 'match_word_4' ? 'Tap the SAME word:' : 'Tap the exact match:';
+
+      return {
+        isPrereader: true,
+        format: fmt,
+        tier: normTier,
+        bucket: bucket || 'core',
+        word: targetWord,
+        displayWord: targetUp,
+        speakText: targetWord,
+        choices: choices,
+        answer: targetUp,
+        clueLine: '',
+        spacedLine: '',
+        modelLine: targetUp,
+        askLine: askLine,
+        rule: 'Check every letter in ' + targetUp + '.',
+        points: pts
+      };
+    }
+
+    // missing_vowel_tap (hard) or missing_letter_tap (stretch)
+    const entry = pickPrereaderWordEntry(3, reviewTarget, used);
+    const targetWord = entry.word;
+    const wUp = targetWord.toUpperCase();
+    const targetVowel = wUp[1];
+    const otherVowels = PREREADER_VOWELS.filter((v) => v !== targetVowel);
+
+    let distractors;
+    let clueLine = '';
+    let spacedLine = '';
+    if (fmt === 'missing_letter_tap') {
+      const preferred = ['A', 'O', 'I', 'U'].filter((v) => v !== targetVowel);
+      if (preferred.length >= 3) {
+        distractors = preferred.slice(0, 3);
+      } else {
+        const extra = otherVowels.filter((v) => !preferred.includes(v));
+        distractors = preferred.concat(extra).slice(0, 3);
+      }
+      clueLine = AGE4_WORD_LABELS[targetWord] || '3-letter word';
+    } else {
+      distractors = shuffleArray(otherVowels).slice(0, 3);
+      spacedLine = wUp.split('').join(' ');
+    }
+
+    const choices = shuffleArray([targetVowel].concat(distractors.slice(0, 3)));
+    const modelPattern = wUp[0] + ' _ ' + wUp[2];
+    const rule = (Array.isArray(entry.hints) && entry.hints[0])
+      ? entry.hints[0]
+      : wUp + ' has ' + targetVowel + ' in the middle.';
+
+    return {
+      isPrereader: true,
+      format: fmt,
+      tier: normTier,
+      bucket: bucket || 'core',
+      word: targetWord,
+      displayWord: wUp,
+      speakText: targetWord,
+      choices: choices,
+      answer: targetVowel,
+      clueLine: clueLine,
+      spacedLine: spacedLine,
+      modelLine: modelPattern,
+      askLine: 'Tap the missing letter:',
+      rule: rule,
+      points: pts
+    };
+  }
+
+  function isValidPrereaderTarget(key) {
+    if (!key) return false;
+    if (key.indexOf('letter:') === 0) {
+      return /^letter:[a-z]$/.test(key);
+    }
+    return Boolean(findPrereaderWordEntry(key, 3) || findPrereaderWordEntry(key, 4));
+  }
+
+  function pickPrereaderRoundItems(tier, count) {
+    const prof = getActiveMasteryProfile();
+    const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
+    const missedList = Array.isArray(prof.missed)
+      ? prof.missed.filter((w) => isValidPrereaderTarget(w))
+      : [];
+
+    const items = [];
+    const seenTargets = new Set();
+    const reviewCap = Math.min(Math.round(count * 0.4), missedList.length);
+    const shuffledMissed = shuffleArray(missedList);
+
+    for (let i = 0; i < shuffledMissed.length && items.length < reviewCap; i++) {
+      const target = shuffledMissed[i];
+      if (seenTargets.has(target)) continue;
+      const usedTargets = new Set(masteredSet);
+      seenTargets.forEach((s) => usedTargets.add(s));
+      const item = buildPrereaderItem(tier, 'review', target, usedTargets);
+      seenTargets.add(item.word);
+      items.push(item);
+    }
+
+    while (items.length < count) {
+      const usedTargets = new Set(masteredSet);
+      seenTargets.forEach((s) => usedTargets.add(s));
+      const item = buildPrereaderItem(tier, 'core', null, usedTargets);
+      seenTargets.add(item.word);
+      items.push(item);
+    }
+
+    return items;
+  }
+
+  function renderPrereaderPrompt(item) {
+    if (!dom.prereaderPrompt || !dom.prereaderChoices) return;
+    dom.prereaderPrompt.innerHTML = '';
+
+    if (item.clueLine) {
+      const clueEl = document.createElement('div');
+      clueEl.className = 'prereader-clue';
+      clueEl.textContent = item.clueLine;
+      dom.prereaderPrompt.appendChild(clueEl);
+    }
+
+    if (item.spacedLine) {
+      const spacedEl = document.createElement('div');
+      spacedEl.className = 'prereader-spaced';
+      spacedEl.textContent = item.spacedLine;
+      dom.prereaderPrompt.appendChild(spacedEl);
+    }
+
+    const modelEl = document.createElement('div');
+    modelEl.className = 'prereader-model';
+    modelEl.textContent = item.modelLine;
+    dom.prereaderPrompt.appendChild(modelEl);
+
+    const askEl = document.createElement('div');
+    askEl.className = 'prereader-ask';
+    askEl.textContent = item.askLine;
+    dom.prereaderPrompt.appendChild(askEl);
+
+    dom.prereaderChoices.innerHTML = '';
+    item.choices.forEach((choiceVal) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prereader-choice-btn';
+      btn.dataset.choice = choiceVal;
+      btn.textContent = choiceVal;
+      btn.addEventListener('click', () => {
+        handlePrereaderChoice(choiceVal, btn);
+      });
+      dom.prereaderChoices.appendChild(btn);
+    });
+  }
+
+  function handlePrereaderChoice(chosenValue, chosenBtn) {
+    if (state.submitted) return;
+    const currentItem = state.roundWords[state.currentIndex];
+    if (!currentItem || !currentItem.isPrereader) return;
+
+    state.submitted = true;
+    const isCorrect = chosenValue === currentItem.answer;
+
+    if (dom.prereaderChoices) {
+      const buttons = Array.from(dom.prereaderChoices.querySelectorAll('.prereader-choice-btn'));
+      buttons.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.choice === currentItem.answer) {
+          btn.classList.add('is-correct');
+        }
+      });
+      if (!isCorrect && chosenBtn) {
+        chosenBtn.classList.add('is-wrong');
+      }
+    }
+
+    dom.feedbackArea.hidden = false;
+    dom.feedbackBanner.classList.toggle('is-correct', isCorrect);
+    dom.feedbackBanner.classList.toggle('is-wrong', !isCorrect);
+    dom.diffContainer.hidden = true;
+
+    if (isCorrect) {
+      const basePts = currentItem.points || TIER_POINTS[state.tier] || 10;
+      const streakBonus = Math.min(state.streak * 2, 10);
+      const earned = basePts + streakBonus;
+
+      state.streak += 1;
+      state.score += earned;
+      state.roundScore += earned;
+      recordWordResult(currentItem.word, true);
+      updateTopBar();
+
+      dom.feedbackText.textContent =
+        streakBonus > 0
+          ? '✓ Correct! +' + earned + ' pts (+' + streakBonus + ' streak)'
+          : '✓ Correct! +' + basePts + ' pts';
+    } else {
+      state.streak = 0;
+      recordWordResult(currentItem.word, false);
+      updateTopBar();
+
+      state.missedInRound.push({
+        wordObj: currentItem,
+        attempt: chosenValue
+      });
+
+      dom.feedbackText.textContent = '✗ Not quite — ' + currentItem.rule;
+    }
+
+    if (dom.nextBtn) {
+      dom.nextBtn.focus();
+    }
+  }
+
   // ================= Round & Word Selection =================
   function shuffleArray(items) {
     const arr = [...items];
@@ -1582,8 +2201,11 @@
     const currentNum = Math.min(state.currentIndex + 1, totalInRound);
     const prof = getActiveMasteryProfile();
     const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
+    const prereaderActive = isPrereaderMode();
     const bank = getActiveWordBank();
-    const totalMastered = bank.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
+    const totalMastered = prereaderActive
+      ? masteredSet.size
+      : bank.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
 
     dom.statusReadout.textContent = `Score: ${state.score} · ★ ${totalMastered} Mastered · ${currentNum}/${totalInRound}`;
 
@@ -1593,22 +2215,39 @@
       });
     }
 
+    if (dom.age4ModePill) {
+      dom.age4ModePill.hidden = state.ageMode !== 'age4_5';
+    }
+    if (dom.age4SubmodeButtons) {
+      dom.age4SubmodeButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.submode === state.age4SubMode);
+      });
+    }
+
     dom.tierButtons.forEach((btn) => {
       const t = btn.dataset.tier;
       const isMatch = t === state.tier;
       btn.classList.toggle('active', isMatch);
       btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-      const tierWords = bank.filter((w) => w.difficulty === t);
-      const tierMastered = tierWords.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
       const baseLabel = TIER_LABELS[t] || t;
-      btn.textContent = tierMastered > 0 ? `${baseLabel} (${tierMastered}/${tierWords.length})` : baseLabel;
+      if (prereaderActive) {
+        btn.textContent = baseLabel;
+      } else {
+        const tierWords = bank.filter((w) => w.difficulty === t);
+        const tierMastered = tierWords.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
+        btn.textContent = tierMastered > 0 ? `${baseLabel} (${tierMastered}/${tierWords.length})` : baseLabel;
+      }
     });
   }
 
   function startRound(customWordList) {
-    state.roundWords = Array.isArray(customWordList) && customWordList.length > 0
-      ? [...customWordList]
-      : pickRoundWordsForTier(state.tier, ROUND_LENGTH);
+    if (Array.isArray(customWordList) && customWordList.length > 0) {
+      state.roundWords = [...customWordList];
+    } else if (isPrereaderMode()) {
+      state.roundWords = pickPrereaderRoundItems(state.tier, ROUND_LENGTH);
+    } else {
+      state.roundWords = pickRoundWordsForTier(state.tier, ROUND_LENGTH);
+    }
     state.currentIndex = 0;
     state.roundScore = 0;
     state.missedInRound = [];
@@ -1628,11 +2267,26 @@
     }
 
     state.submitted = false;
+    dom.feedbackArea.hidden = true;
+    dom.diffContainer.hidden = true;
+
+    if (currentWord.isPrereader && isPrereaderMode()) {
+      if (dom.prereaderStage) dom.prereaderStage.hidden = false;
+      if (dom.spellForm) dom.spellForm.hidden = true;
+      if (dom.wordAids) dom.wordAids.hidden = true;
+      if (dom.touchKb) dom.touchKb.hidden = true;
+
+      renderPrereaderPrompt(currentWord);
+      updateTopBar();
+      pronounceActiveItem(currentWord);
+      return;
+    }
+
+    if (dom.prereaderStage) dom.prereaderStage.hidden = true;
+    if (dom.spellForm) dom.spellForm.hidden = false;
     dom.spellInput.disabled = false;
     dom.spellInput.value = '';
     dom.checkBtn.disabled = false;
-    dom.feedbackArea.hidden = true;
-    dom.diffContainer.hidden = true;
     if (dom.touchKb) {
       dom.touchKb.hidden = false;
     }
@@ -1724,18 +2378,22 @@
     const correctCount = totalWords - state.missedInRound.length;
     const accuracyPct = Math.round((correctCount / totalWords) * 100);
 
-    // Auto-advance tier if child achieved >= 80% accuracy on a full round and has mastered >= 60% of current tier
+    // Auto-advance tier if child achieved >= 80% accuracy on a full round
+    const prereaderActive = isPrereaderMode();
     const bank = getActiveWordBank();
     const prof = getActiveMasteryProfile();
     const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
     const tierWords = bank.filter((w) => w.difficulty === state.tier);
     const tierMastered = tierWords.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
     const curTierIdx = TIER_ORDER.indexOf(state.tier);
+    const meetsMasteryGate = prereaderActive
+      ? true
+      : tierMastered >= Math.ceil(tierWords.length * 0.5);
 
     if (
       totalWords >= 8 &&
       accuracyPct >= 80 &&
-      tierMastered >= Math.ceil(tierWords.length * 0.5) &&
+      meetsMasteryGate &&
       curTierIdx >= 0 &&
       curTierIdx < TIER_ORDER.length - 1
     ) {
@@ -1744,7 +2402,8 @@
       savePersistedState();
       updateTopBar();
       if (dom.summaryTitle) {
-        dom.summaryTitle.textContent = `🚀 Level Up! Next: ${TIER_LABELS[nextTier]} Words!`;
+        const suffix = prereaderActive ? 'Letters & Words!' : 'Words!';
+        dom.summaryTitle.textContent = `🚀 Level Up! Next: ${TIER_LABELS[nextTier]} ${suffix}`;
       }
     } else if (dom.summaryTitle) {
       dom.summaryTitle.textContent = accuracyPct >= 80 ? 'Awesome Round! 🎉' : 'Round Summary';
@@ -1763,15 +2422,20 @@
       dom.practiceMissedBtn.disabled = false;
 
       state.missedInRound.forEach(({ wordObj, attempt }) => {
+        const displayLabel = wordObj.isPrereader
+          ? (wordObj.displayWord || wordObj.word)
+          : wordObj.word;
         const li = document.createElement('li');
         li.className = 'review-item';
         li.tabIndex = 0;
         li.setAttribute('role', 'button');
-        li.setAttribute('aria-label', `Hear ${wordObj.word}`);
+        li.setAttribute('aria-label', `Hear ${displayLabel}`);
 
         const wordSpan = document.createElement('span');
         wordSpan.className = 'review-word';
-        wordSpan.textContent = `🔊 ${wordObj.word}`;
+        wordSpan.textContent = wordObj.isPrereader
+          ? `🔊 ${displayLabel} (${wordObj.modelLine})`
+          : `🔊 ${displayLabel}`;
 
         const attemptSpan = document.createElement('span');
         attemptSpan.className = 'review-attempt';
@@ -1780,7 +2444,7 @@
         li.appendChild(wordSpan);
         li.appendChild(attemptSpan);
 
-        const triggerSpeak = () => pronounceWord(wordObj.word);
+        const triggerSpeak = () => pronounceActiveItem(wordObj);
         li.addEventListener('click', triggerSpeak);
         li.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -1895,6 +2559,27 @@
       });
     }
 
+    if (dom.age4SubmodeButtons) {
+      dom.age4SubmodeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newSub = btn.dataset.submode;
+          if (!newSub || newSub === state.age4SubMode) return;
+          state.age4SubMode = newSub;
+          savePersistedState();
+          startRound();
+        });
+      });
+    }
+
+    if (dom.prereaderHearBtn) {
+      dom.prereaderHearBtn.addEventListener('click', () => {
+        const currentWord = state.roundWords[state.currentIndex];
+        if (currentWord) {
+          pronounceActiveItem(currentWord);
+        }
+      });
+    }
+
     dom.tierButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const newTier = btn.dataset.tier;
@@ -1948,7 +2633,7 @@
         e.preventDefault();
         const currentWord = state.roundWords[state.currentIndex];
         if (currentWord && !dom.practiceStage.hidden) {
-          pronounceWord(currentWord.word);
+          pronounceActiveItem(currentWord);
         }
         return;
       }
@@ -1964,8 +2649,30 @@
         return;
       }
 
+      // Support 1-4 quick tap selection in Pre-Reader mode
+      if (
+        isPrereaderMode() &&
+        !state.submitted &&
+        !dom.practiceStage.hidden &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        /^[1-4]$/.test(e.key)
+      ) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (dom.prereaderChoices) {
+          const btns = dom.prereaderChoices.querySelectorAll('.prereader-choice-btn');
+          if (btns && btns[idx] && !btns[idx].disabled) {
+            e.preventDefault();
+            handlePrereaderChoice(btns[idx].dataset.choice, btns[idx]);
+          }
+        }
+        return;
+      }
+
       // Support physical keyboard typing even when input is readonly or unfocused
       if (
+        !isPrereaderMode() &&
         !state.submitted &&
         !dom.practiceStage.hidden &&
         !e.ctrlKey &&
@@ -1994,9 +2701,11 @@
     }
   }
 
-  // Expose LCS alignment helper for automated verification
+  // Expose LCS alignment & Pre-Reader helpers for automated verification
   window.SpellBulbApp = {
     computeLcsAlignment,
+    buildPrereaderItem,
+    pickPrereaderRoundItems,
     getState: () => state
   };
 

@@ -892,3 +892,220 @@ body {
     max-height: 140px;
   }
 }
+
+/* ================= Age 4-5 Pre-Reader Mode & 2x2 Choice Grid ================= */
+.age4-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0.2rem;
+  gap: 0.2rem;
+}
+
+.age4-submode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.32rem 0.85rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.age4-submode-btn:hover {
+  color: var(--text);
+}
+
+.age4-submode-btn.active {
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.age4-submode-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.prereader-stage {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.prereader-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 1.1rem 1.4rem;
+  box-shadow: var(--shadow);
+}
+
+.prereader-prompt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.25rem;
+}
+
+.prereader-clue {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.prereader-spaced {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+
+.prereader-model {
+  font-size: 3.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.prereader-ask {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.prereader-hear-btn {
+  min-width: 120px;
+  padding: 0.75rem 1.1rem;
+  font-size: 1.05rem;
+}
+
+.prereader-choices {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.prereader-choice-btn {
+  appearance: none;
+  min-height: 88px;
+  padding: 0.85rem 1rem;
+  font-family: inherit;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.prereader-choice-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.prereader-choice-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.prereader-choice-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.prereader-choice-btn:disabled {
+  cursor: default;
+}
+
+.prereader-choice-btn.is-correct {
+  background-color: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.prereader-choice-btn.is-wrong {
+  background-color: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
+}
+
+@media (max-width: 720px) {
+  .prereader-header {
+    flex-direction: column;
+    padding: 0.9rem 1rem;
+    gap: 0.75rem;
+  }
+
+  .prereader-model {
+    font-size: 2.5rem;
+  }
+
+  .prereader-choice-btn {
+    min-height: 76px;
+    font-size: 1.9rem;
+  }
+}
+
+@media (max-height: 650px) {
+  .prereader-stage {
+    gap: 0.55rem;
+  }
+
+  .prereader-header {
+    padding: 0.65rem 1rem;
+  }
+
+  .prereader-model {
+    font-size: 2.25rem;
+  }
+
+  .prereader-spaced {
+    font-size: 1.25rem;
+  }
+
+  .prereader-ask {
+    font-size: 0.96rem;
+  }
+
+  .prereader-choices {
+    gap: 0.6rem;
+  }
+
+  .prereader-choice-btn {
+    min-height: 64px;
+    font-size: 1.75rem;
+    border-radius: 14px;
+  }
+}
