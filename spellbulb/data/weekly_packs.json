@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "2026-W50",
+      "title": "Week 50 · Winter & Wonder",
+      "publishedAt": "2026-12-07",
+      "age4_5": [
+        {
+          "word": "ice",
+          "grade": 0,
+          "difficulty": "easy",
+          "points": 10,
+          "phonetic": "EYES",
+          "partOfSpeech": "noun",
+          "definition": "Water that has frozen solid and feels very cold.",
+          "exampleSentence": "We saw shiny ice on the pond in winter.",
+          "hints": [
+            "Starts with 'i' and ends with magic 'e': i-c-e"
+          ]
+        },
+        {
+          "word": "fir",
+          "grade": 0,
+          "difficulty": "easy",
+          "points": 10,
+          "phonetic": "FUR",
+          "partOfSpeech": "noun",
+          "definition": "A tall evergreen tree with soft flat needles.",
+          "exampleSentence": "Snow rested on the branches of the green fir tree.",
+          "hints": [
+            "Starts with 'f' and uses 'ir': f-i-r"
+          ]
+        },
+        {
+          "word": "mug",
+          "grade": 0,
+          "difficulty": "easy",
+          "points": 10,
+          "phonetic": "MUG",
+          "partOfSpeech": "noun",
+          "definition": "A sturdy cup with a handle for warm cocoa or tea.",
+          "exampleSentence": "She held a warm mug of hot cocoa after sledding.",
+          "hints": [
+            "Short 'u' in the middle: m-u-g"
+          ]
+        },
+        {
+          "word": "sled",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "SLED",
+          "partOfSpeech": "noun",
+          "definition": "A small wooden or plastic ride for gliding down snowy hills.",
+          "exampleSentence": "We zoomed down the snowy hill on a red sled.",
+          "hints": [
+            "Starts with the 'sl' blend: s-l-e-d"
+          ]
+        },
+        {
+          "word": "coat",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "KOHT",
+          "partOfSpeech": "noun",
+          "definition": "A warm jacket worn outdoors in chilly weather.",
+          "exampleSentence": "Zip up your warm coat before playing in the snow.",
+          "hints": [
+            "Uses 'oa' for the long 'o' sound: c-o-a-t"
+          ]
+        },
+        {
+          "word": "bell",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "BEL",
+          "partOfSpeech": "noun",
+          "definition": "A hollow metal cup that rings clearly when shaken.",
+          "exampleSentence": "The silver sleigh bell rang with a bright chime.",
+          "hints": [
+            "Ends with a double 'l': b-e-l-l"
+          ]
+        }
+      ],
+      "age8_9": [
+        {
+          "word": "icicle",
+          "grade": 3,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "EYE-si-kuhl",
+          "partOfSpeech": "noun",
+          "definition": "A hanging, tapering spike of ice formed by freezing dripping water.",
+          "exampleSentence": "A sparkling icicle hung from the roof edge in the morning sun.",
+          "hints": [
+            "Starts with 'ici-' and ends with '-cle'"
+          ]
+        },
+        {
+          "word": "evergreen",
+          "grade": 4,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "EV-er-green",
+          "partOfSpeech": "noun",
+          "definition": "A plant or tree that keeps its green leaves or needles all year round.",
+          "exampleSentence": "The tall evergreen stood bright against the white winter snow.",
+          "hints": [
+            "Compound word: ever + green"
+          ]
+        },
+        {
+          "word": "blizzard",
+          "grade": 4,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "BLIZ-erd",
+          "partOfSpeech": "noun",
+          "definition": "A severe snowstorm with very strong winds and low visibility.",
+          "exampleSentence": "School closed early because a blizzard brought heavy drifting snow.",
+          "hints": [
+            "Double 'z' in the middle and ends with '-ard'"
+          ]
+        },
+        {
+          "word": "solstice",
+          "grade": 5,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "SOL-stis",
+          "partOfSpeech": "noun",
+          "definition": "Either of the two times a year when the sun reaches its highest or lowest point in the sky.",
+          "exampleSentence": "The winter solstice marks the shortest day and longest night of the year.",
+          "hints": [
+            "Ends with '-stice' where 'c' sounds like 's'"
+          ]
+        },
+        {
+          "word": "temperature",
+          "grade": 4,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "TEM-per-uh-cher",
+          "partOfSpeech": "noun",
+          "definition": "The degree of heat or cold measured on a thermometer scale.",
+          "exampleSentence": "The outdoor temperature dropped below freezing after sunset.",
+          "hints": [
+            "Includes 'pera' in the middle: tem-per-a-ture"
+          ]
+        },
+        {
+          "word": "hibernation",
+          "grade": 5,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "hy-ber-NAY-shuhn",
+          "partOfSpeech": "noun",
+          "definition": "A deep winter sleep in which an animal's body slows down to save energy.",
+          "exampleSentence": "Bears and groundhogs survive the cold months through hibernation.",
+          "hints": [
+            "Root 'hibernate' drops 'e' and adds '-ation'"
+          ]
+        },
+        {
+          "word": "crystalline",
+          "grade": 6,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "KRIS-tuh-lin",
+          "partOfSpeech": "adjective",
+          "definition": "Having the clear, sparkling structure or shape of a crystal.",
+          "exampleSentence": "Under a magnifying glass, every snowflake reveals crystalline symmetry.",
+          "hints": [
+            "Starts with 'crys-' and has a double 'l' before '-ine'"
+          ]
+        },
+        {
+          "word": "thermodynamics",
+          "grade": 6,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "thur-moh-dy-NAM-iks",
+          "partOfSpeech": "noun",
+          "definition": "The branch of physics that studies heat, energy, and temperature.",
+          "exampleSentence": "Thermodynamics explains how a warm mug cools down in winter air.",
+          "hints": [
+            "Combines Greek roots 'thermo-' (heat) + 'dynamics' (power/motion)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-W51",
+      "title": "Week 51 · Space & Discovery",
+      "publishedAt": "2026-12-14",
+      "age4_5": [
+        {
+          "word": "orb",
+          "grade": 0,
+          "difficulty": "easy",
+          "points": 10,
+          "phonetic": "ORB",
+          "partOfSpeech": "noun",
+          "definition": "A smooth round ball or globe, such as a planet or star.",
+          "exampleSentence": "The glowing orb floated high in the dark sky.",
+          "hints": [
+            "Three letters: o-r-b"
+          ]
+        },
+        {
+          "word": "sky",
+          "grade": 0,
+          "difficulty": "easy",
+          "points": 10,
+          "phonetic": "SKY",
+          "partOfSpeech": "noun",
+          "definition": "The open space above the Earth where clouds, stars, and moons appear.",
+          "exampleSentence": "Thousands of tiny stars twinkled in the night sky.",
+          "hints": [
+            "Starts with 'sk' and ends with 'y': s-k-y"
+          ]
+        },
+        {
+          "word": "mars",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "MARZ",
+          "partOfSpeech": "noun",
+          "definition": "The fourth planet from the Sun, known for its rusty red dust.",
+          "exampleSentence": "Rovers explore the rocky red surface of Mars.",
+          "hints": [
+            "Starts with 'm' and uses 'ar': m-a-r-s"
+          ]
+        },
+        {
+          "word": "zoom",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "ZOOM",
+          "partOfSpeech": "verb",
+          "definition": "To speed rapidly upward or across the sky.",
+          "exampleSentence": "Watch the silver rocket zoom past the clouds.",
+          "hints": [
+            "Double 'oo' in the middle: z-o-o-m"
+          ]
+        },
+        {
+          "word": "beam",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "BEEM",
+          "partOfSpeech": "noun",
+          "definition": "A bright ray or stream of light shining from a lamp or star.",
+          "exampleSentence": "A bright beam of light shone from the space telescope.",
+          "hints": [
+            "Uses 'ea' for the long 'e' sound: b-e-a-m"
+          ]
+        },
+        {
+          "word": "glow",
+          "grade": 1,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "GLOH",
+          "partOfSpeech": "verb",
+          "definition": "To shine softly with steady light.",
+          "exampleSentence": "Distant stars glow brightly on clear dark nights.",
+          "hints": [
+            "Starts with the 'gl' blend and ends with 'ow': g-l-o-w"
+          ]
+        }
+      ],
+      "age8_9": [
+        {
+          "word": "gravity",
+          "grade": 4,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "GRAV-i-tee",
+          "partOfSpeech": "noun",
+          "definition": "The invisible force that pulls objects toward planets and stars.",
+          "exampleSentence": "Earth's gravity keeps our feet on the ground and the Moon in orbit.",
+          "hints": [
+            "Root 'grav-' (heavy) plus '-ity'"
+          ]
+        },
+        {
+          "word": "eclipse",
+          "grade": 4,
+          "difficulty": "medium",
+          "points": 15,
+          "phonetic": "i-KLIPS",
+          "partOfSpeech": "noun",
+          "definition": "An event in which one celestial body moves into the shadow of another.",
+          "exampleSentence": "During a solar eclipse, the Moon passes directly between Earth and the Sun.",
+          "hints": [
+            "Starts with 'e', uses 'c', and ends with silent 'e': e-clip-se"
+          ]
+        },
+        {
+          "word": "asteroid",
+          "grade": 5,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "AS-tuh-royd",
+          "partOfSpeech": "noun",
+          "definition": "A rocky object orbiting the Sun, smaller than a planet.",
+          "exampleSentence": "Many asteroids orbit between Mars and Jupiter in the asteroid belt.",
+          "hints": [
+            "Starts with 'aster-' (star) and ends with '-oid'"
+          ]
+        },
+        {
+          "word": "nebula",
+          "grade": 5,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "NEB-yuh-luh",
+          "partOfSpeech": "noun",
+          "definition": "A giant glowing cloud of dust and gas in outer space where stars are born.",
+          "exampleSentence": "The space telescope captured colorful swirls inside the Orion nebula.",
+          "hints": [
+            "Three syllables: neb-u-la"
+          ]
+        },
+        {
+          "word": "astronaut",
+          "grade": 4,
+          "difficulty": "hard",
+          "points": 20,
+          "phonetic": "AS-truh-nawt",
+          "partOfSpeech": "noun",
+          "definition": "A person trained to travel and work aboard a spacecraft.",
+          "exampleSentence": "The astronaut floated weightlessly inside the space station.",
+          "hints": [
+            "Combines 'astro-' (star) and '-naut' (sailor)"
+          ]
+        },
+        {
+          "word": "trajectory",
+          "grade": 6,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "truh-JEK-tuh-ree",
+          "partOfSpeech": "noun",
+          "definition": "The curved path followed by an object flying through space or the air.",
+          "exampleSentence": "Mission engineers calculated the spacecraft's exact trajectory to Mars.",
+          "hints": [
+            "Uses '-ject-' in the middle and ends with '-ory'"
+          ]
+        },
+        {
+          "word": "supernova",
+          "grade": 5,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "soo-per-NOH-vuh",
+          "partOfSpeech": "noun",
+          "definition": "The brilliant explosion of a massive star at the end of its life.",
+          "exampleSentence": "A supernova can briefly outshine an entire galaxy of stars.",
+          "hints": [
+            "Compound word: super + nova"
+          ]
+        },
+        {
+          "word": "stratosphere",
+          "grade": 6,
+          "difficulty": "stretch",
+          "points": 25,
+          "phonetic": "STRAT-uh-sfeer",
+          "partOfSpeech": "noun",
+          "definition": "The upper layer of Earth's atmosphere above where most weather occurs.",
+          "exampleSentence": "Weather balloons rise high into the cold, thin stratosphere.",
+          "hints": [
+            "Starts with 'strato-' and ends with '-sphere' (using 'ph')"
+          ]
+        }
+      ]
+    }
+  ]
+}

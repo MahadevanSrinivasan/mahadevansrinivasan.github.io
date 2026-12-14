@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SpellBulb</title>
   <meta name="description" content="Minimalist SpellBulb spelling practice web app with browser speech synthesis and LCS character diff.">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7BM4FSL4YP"></script>
   <script>
@@ -19,10 +19,7 @@
   <header class="top-bar">
     <div class="brand-group">
       <div class="brand" aria-label="SpellBulb">💡 SpellBulb</div>
-      <div class="age-pill-group" role="group" aria-label="Age Mode">
-        <button type="button" class="age-mode-btn" data-age="age4_5" id="age-btn-4-5">👧 Age 4–5</button>
-        <button type="button" class="age-mode-btn active" data-age="age8_9" id="age-btn-8-9">👦 Age 8–9</button>
-      </div>
+      <button type="button" id="profile-switcher-btn" class="profile-switcher-btn" aria-haspopup="dialog" aria-expanded="false">👦 Spelling Champ ▾</button>
     </div>
 
     <nav class="difficulty-pill" role="tablist" aria-label="Difficulty Tier">
@@ -135,6 +132,53 @@
     </section>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <!-- Profiles & Weekly Packs Modal -->
+  <div id="profile-modal" class="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="profile-modal-card">
+      <div class="profile-modal-header">
+        <h2 id="profile-modal-title" class="profile-modal-title">Profiles</h2>
+        <button type="button" id="profile-modal-close" class="profile-modal-close" aria-label="Close profiles">✕</button>
+      </div>
+
+      <div id="profile-list" class="profile-list" aria-label="Saved profiles"></div>
+
+      <div id="weekly-packs-section" class="weekly-packs-section">
+        <h3 id="weekly-packs-heading" class="modal-section-heading">Weekly Word Packs</h3>
+        <div id="weekly-packs-list" class="weekly-packs-list"></div>
+      </div>
+
+      <form id="add-profile-form" class="add-profile-form" autocomplete="off">
+        <h3 class="modal-section-heading">+ Add New Profile</h3>
+        <div class="add-profile-row">
+          <input
+            type="text"
+            id="new-profile-name"
+            class="profile-name-input"
+            maxlength="24"
+            placeholder="Child's name..."
+            aria-label="Profile name"
+            required
+          />
+          <select id="new-profile-level" class="profile-level-select" aria-label="Profile level">
+            <option value="age4_5">Age 4–5 (Pre-Reader)</option>
+            <option value="age8_9" selected>Age 8–9 (Spelling Bee)</option>
+          </select>
+        </div>
+        <div class="add-profile-bottom">
+          <div id="new-profile-avatars" class="avatar-picker" role="group" aria-label="Choose avatar">
+            <button type="button" class="avatar-choice-btn active" data-avatar="👦" aria-pressed="true">👦</button>
+            <button type="button" class="avatar-choice-btn" data-avatar="👧" aria-pressed="false">👧</button>
+            <button type="button" class="avatar-choice-btn" data-avatar="🦊" aria-pressed="false">🦊</button>
+            <button type="button" class="avatar-choice-btn" data-avatar="🦁" aria-pressed="false">🦁</button>
+            <button type="button" class="avatar-choice-btn" data-avatar="🚀" aria-pressed="false">🚀</button>
+            <button type="button" class="avatar-choice-btn" data-avatar="🌟" aria-pressed="false">🌟</button>
+          </div>
+          <button type="submit" id="create-profile-btn" class="create-profile-btn">Create Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js?v=7"></script>
 </body>
 </html>

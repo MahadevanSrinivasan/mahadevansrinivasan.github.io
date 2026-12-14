@@ -1660,7 +1660,9 @@
     customWords: 'spellbulb_custom_words',
     ageMode: 'spellbulb_age_mode',
     age4SubMode: 'spellbulb_age4_submode',
-    mastery: 'spellbulb_mastery_v1'
+    mastery: 'spellbulb_mastery_v1',
+    profilesV2: 'spellbulb_profiles_v2',
+    weeklyPacksCache: 'spellbulb_weekly_packs_cache_v1'
   };
 
   const LEGACY_STORAGE_KEYS = {
@@ -1673,6 +1675,8 @@
     mastery: 'spellingbee_mastery_v1'
   };
 
+  const DAY_MS = 86400000;
+  const BOX_INTERVALS = [0, 1 * DAY_MS, 3 * DAY_MS, 7 * DAY_MS, 21 * DAY_MS];
   const ROUND_LENGTH = 10;
 
   // ================= Age 4-5 Pre-Reader Constants =================
@@ -1732,6 +1736,9 @@
   // ================= Application State =================
   const state = {
     wordBank: [...EMBEDDED_WORD_BANK],
+    weeklyPacks: [],
+    profiles: [],
+    activeProfileId: 'p_age8_9',
     ageMode: 'age8_9',
     age4SubMode: 'prereader',
     tier: 'easy',
@@ -1742,10 +1749,6 @@
     currentIndex: 0,
     submitted: false,
     missedInRound: [],
-    masteryByAge: {
-      age4_5: { tier: 'easy', mastered: [], missed: [] },
-      age8_9: { tier: 'easy', mastered: [], missed: [] }
-    },
     usedWordsByTier: {
       easy: new Set(),
       medium: new Set(),
@@ -1753,12 +1756,25 @@
       stretch: new Set()
     },
     enabledAids: new Set(),
-    preferredVoice: null
+    preferredVoice: null,
+    selectedNewAvatar: '👦',
+    packsDirtyInModal: false
   };
 
   // ================= DOM References =================
   const dom = {
-    ageButtons: Array.from(document.querySelectorAll('.age-mode-btn')),
+    profileSwitcherBtn: document.getElementById('profile-switcher-btn'),
+    profileModal: document.getElementById('profile-modal'),
+    profileModalClose: document.getElementById('profile-modal-close'),
+    profileList: document.getElementById('profile-list'),
+    weeklyPacksSection: document.getElementById('weekly-packs-section'),
+    weeklyPacksHeading: document.getElementById('weekly-packs-heading'),
+    weeklyPacksList: document.getElementById('weekly-packs-list'),
+    addProfileForm: document.getElementById('add-profile-form'),
+    newProfileName: document.getElementById('new-profile-name'),
+    newProfileLevel: document.getElementById('new-profile-level'),
+    newProfileAvatars: document.getElementById('new-profile-avatars'),
+    createProfileBtn: document.getElementById('create-profile-btn'),
     age4ModePill: document.getElementById('age4-mode-pill'),
     age4SubmodeButtons: Array.from(document.querySelectorAll('.age4-submode-btn')),
     tierButtons: Array.from(document.querySelectorAll('.tier-btn')),
@@ -1797,33 +1813,240 @@
     return state.ageMode === 'age4_5' && state.age4SubMode !== 'typing';
   }
 
-  function getActiveWordBank() {
-    return state.ageMode === 'age4_5' ? AGE_4_5_WORD_BANK : state.wordBank;
+  function createDefaultProfiles() {
+    return [
+      {
+        id: 'p_age8_9',
+        name: 'Spelling Champ',
+        avatar: '👦',
+        ageMode: 'age8_9',
+        age4SubMode: 'prereader',
+        tier: 'easy',
+        score: 0,
+        streak: 0,
+        wordStats: {},
+        enabledPacks: [],
+        knownPacks: []
+      },
+      {
+        id: 'p_age4_5',
+        name: 'Little Learner',
+        avatar: '👧',
+        ageMode: 'age4_5',
+        age4SubMode: 'prereader',
+        tier: 'easy',
+        score: 0,
+        streak: 0,
+        wordStats: {},
+        enabledPacks: [],
+        knownPacks: []
+      }
+    ];
   }
 
-  function getActiveMasteryProfile() {
-    if (!state.masteryByAge[state.ageMode]) {
-      state.masteryByAge[state.ageMode] = { tier: 'easy', mastered: [], missed: [] };
+  function normalizeProfile(raw, fallbackIdx) {
+    const base = raw && typeof raw === 'object' ? raw : {};
+    const ageMode = base.ageMode === 'age4_5' ? 'age4_5' : 'age8_9';
+    const age4SubMode = base.age4SubMode === 'typing' ? 'typing' : 'prereader';
+    const tier = base.tier && TIER_POINTS[base.tier] ? base.tier : 'easy';
+    const nameStr = typeof base.name === 'string' && base.name.trim()
+      ? base.name.trim().slice(0, 24)
+      : (ageMode === 'age4_5' ? 'Little Learner' : 'Spelling Champ');
+    const avatarStr = typeof base.avatar === 'string' && base.avatar.trim()
+      ? base.avatar.trim()
+      : (ageMode === 'age4_5' ? '👧' : '👦');
+    const scoreNum = typeof base.score === 'number' && !Number.isNaN(base.score) && base.score >= 0
+      ? Math.floor(base.score)
+      : 0;
+    const streakNum = typeof base.streak === 'number' && !Number.isNaN(base.streak) && base.streak >= 0
+      ? Math.floor(base.streak)
+      : 0;
+    const wordStats = {};
+    if (base.wordStats && typeof base.wordStats === 'object') {
+      Object.keys(base.wordStats).forEach((k) => {
+        const cleanKey = String(k || '').trim().toLowerCase();
+        const st = base.wordStats[k];
+        if (!cleanKey || !st || typeof st !== 'object') return;
+        const boxVal = typeof st.box === 'number' ? Math.max(0, Math.min(4, Math.floor(st.box))) : 0;
+        wordStats[cleanKey] = {
+          box: boxVal,
+          attempts: typeof st.attempts === 'number' && st.attempts >= 0 ? Math.floor(st.attempts) : 0,
+          correct: typeof st.correct === 'number' && st.correct >= 0 ? Math.floor(st.correct) : 0,
+          streak: typeof st.streak === 'number' && st.streak >= 0 ? Math.floor(st.streak) : 0,
+          lastSeen: typeof st.lastSeen === 'number' && st.lastSeen >= 0 ? st.lastSeen : 0,
+          nextReviewAt: typeof st.nextReviewAt === 'number' && st.nextReviewAt >= 0 ? st.nextReviewAt : 0
+        };
+      });
     }
-    return state.masteryByAge[state.ageMode];
+    const enabledPacks = Array.isArray(base.enabledPacks)
+      ? Array.from(new Set(base.enabledPacks.filter((id) => typeof id === 'string' && id.trim())))
+      : [];
+    const knownPacks = Array.isArray(base.knownPacks)
+      ? Array.from(new Set(base.knownPacks.filter((id) => typeof id === 'string' && id.trim())))
+      : [];
+    const idStr = typeof base.id === 'string' && base.id.trim()
+      ? base.id.trim()
+      : ('p_' + (fallbackIdx || 0) + '_' + Date.now());
+
+    return {
+      id: idStr,
+      name: nameStr,
+      avatar: avatarStr,
+      ageMode: ageMode,
+      age4SubMode: age4SubMode,
+      tier: tier,
+      score: scoreNum,
+      streak: streakNum,
+      wordStats: wordStats,
+      enabledPacks: enabledPacks,
+      knownPacks: knownPacks
+    };
+  }
+
+  function getActiveProfile() {
+    if (!Array.isArray(state.profiles) || state.profiles.length === 0) {
+      state.profiles = createDefaultProfiles();
+      state.activeProfileId = state.profiles[0].id;
+    }
+    const found = state.profiles.find((p) => p.id === state.activeProfileId);
+    if (found) return found;
+    state.activeProfileId = state.profiles[0].id;
+    return state.profiles[0];
+  }
+
+  function syncStateFromActiveProfile() {
+    const prof = getActiveProfile();
+    state.ageMode = prof.ageMode === 'age4_5' ? 'age4_5' : 'age8_9';
+    state.age4SubMode = prof.age4SubMode === 'typing' ? 'typing' : 'prereader';
+    state.tier = prof.tier && TIER_POINTS[prof.tier] ? prof.tier : 'easy';
+    state.score = typeof prof.score === 'number' && prof.score >= 0 ? prof.score : 0;
+    state.streak = typeof prof.streak === 'number' && prof.streak >= 0 ? prof.streak : 0;
+  }
+
+  function syncActiveProfileFromState() {
+    const prof = getActiveProfile();
+    prof.ageMode = state.ageMode;
+    prof.age4SubMode = state.age4SubMode;
+    prof.tier = state.tier;
+    prof.score = state.score;
+    prof.streak = state.streak;
+  }
+
+  function normalizeWordEntry(entry, extraFields) {
+    if (!entry || typeof entry.word !== 'string') return null;
+    const key = entry.word.trim().toLowerCase();
+    if (!key) return null;
+    const difficulty = TIER_POINTS[entry.difficulty] ? entry.difficulty : 'easy';
+    const baseGrade = entry.ageMode === 'age4_5'
+      ? (difficulty === 'easy' ? 0 : (difficulty === 'stretch' ? 2 : 1))
+      : (difficulty === 'stretch' ? 4 : 3);
+    const normalized = {
+      word: key,
+      grade: typeof entry.grade === 'number' ? entry.grade : baseGrade,
+      difficulty: difficulty,
+      points: typeof entry.points === 'number' ? entry.points : TIER_POINTS[difficulty],
+      phonetic: entry.phonetic || '',
+      partOfSpeech: entry.partOfSpeech || '',
+      definition: entry.definition || '',
+      exampleSentence: entry.exampleSentence || '',
+      hints: Array.isArray(entry.hints) ? entry.hints : []
+    };
+    if (extraFields && typeof extraFields === 'object') {
+      Object.assign(normalized, extraFields);
+    }
+    return normalized;
+  }
+
+  function getWeeklyWordsForProfile(profile) {
+    const prof = profile || getActiveProfile();
+    const ageKey = prof.ageMode === 'age4_5' ? 'age4_5' : 'age8_9';
+    const enabledSet = new Set(Array.isArray(prof.enabledPacks) ? prof.enabledPacks : []);
+    const baseBank = ageKey === 'age4_5' ? AGE_4_5_WORD_BANK : state.wordBank;
+    const seen = new Set(baseBank.map((w) => w.word.toLowerCase()));
+    const result = [];
+
+    (Array.isArray(state.weeklyPacks) ? state.weeklyPacks : []).forEach((pack) => {
+      if (!pack || !pack.id || !enabledSet.has(pack.id)) return;
+      const list = Array.isArray(pack[ageKey]) ? pack[ageKey] : [];
+      list.forEach((rawEntry) => {
+        const norm = normalizeWordEntry(rawEntry, { isWeekly: true, packId: pack.id });
+        if (!norm) return;
+        const key = norm.word.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push(norm);
+      });
+    });
+
+    return result;
+  }
+
+  function getWordBankForProfile(profile) {
+    const prof = profile || getActiveProfile();
+    const baseBank = prof.ageMode === 'age4_5' ? AGE_4_5_WORD_BANK : state.wordBank;
+    const weeklyWords = getWeeklyWordsForProfile(prof);
+    if (weeklyWords.length === 0) return baseBank;
+    return baseBank.concat(weeklyWords);
+  }
+
+  function getActiveWordBank() {
+    return getWordBankForProfile(getActiveProfile());
+  }
+
+  function isWordMastered(profile, wordKey) {
+    const clean = (wordKey || '').trim().toLowerCase();
+    if (!clean || !profile || !profile.wordStats) return false;
+    const st = profile.wordStats[clean];
+    return Boolean(st && typeof st.box === 'number' && st.box >= 1);
+  }
+
+  function isWordDue(profile, wordKey, nowTs) {
+    const clean = (wordKey || '').trim().toLowerCase();
+    if (!clean || !profile || !profile.wordStats) return false;
+    const st = profile.wordStats[clean];
+    if (!st) return false;
+    const now = typeof nowTs === 'number' ? nowTs : Date.now();
+    return st.box === 0 || (typeof st.nextReviewAt === 'number' && st.nextReviewAt <= now);
   }
 
   function recordWordResult(wordStr, isCorrect) {
     const key = (wordStr || '').trim().toLowerCase();
     if (!key) return;
-    const prof = getActiveMasteryProfile();
-    if (!Array.isArray(prof.mastered)) prof.mastered = [];
-    if (!Array.isArray(prof.missed)) prof.missed = [];
+    const prof = getActiveProfile();
+    if (!prof.wordStats || typeof prof.wordStats !== 'object') {
+      prof.wordStats = {};
+    }
+    const now = Date.now();
+    const prev = prof.wordStats[key] || {
+      box: 0,
+      attempts: 0,
+      correct: 0,
+      streak: 0,
+      lastSeen: 0,
+      nextReviewAt: 0
+    };
+    const attempts = (prev.attempts || 0) + 1;
 
     if (isCorrect) {
-      if (!prof.mastered.includes(key)) {
-        prof.mastered.push(key);
-      }
-      prof.missed = prof.missed.filter((w) => w !== key);
+      const nextBox = Math.min(4, (prev.box || 0) + 1);
+      const interval = BOX_INTERVALS[nextBox] || BOX_INTERVALS[1];
+      prof.wordStats[key] = {
+        box: nextBox,
+        attempts: attempts,
+        correct: (prev.correct || 0) + 1,
+        streak: (prev.streak || 0) + 1,
+        lastSeen: now,
+        nextReviewAt: now + interval
+      };
     } else {
-      if (!prof.missed.includes(key)) {
-        prof.missed.push(key);
-      }
+      prof.wordStats[key] = {
+        box: 0,
+        attempts: attempts,
+        correct: prev.correct || 0,
+        streak: 0,
+        lastSeen: now,
+        nextReviewAt: now
+      };
     }
     savePersistedState();
   }
@@ -1842,42 +2065,162 @@
     });
   }
 
+  function migrateLegacyMasteryIntoProfile(profile, legacyGroup, now) {
+    if (!profile || !legacyGroup || typeof legacyGroup !== 'object') return;
+    if (legacyGroup.tier && TIER_POINTS[legacyGroup.tier]) {
+      profile.tier = legacyGroup.tier;
+    }
+    if (Array.isArray(legacyGroup.mastered)) {
+      legacyGroup.mastered.forEach((w) => {
+        const key = String(w || '').trim().toLowerCase();
+        if (!key) return;
+        profile.wordStats[key] = {
+          box: 4,
+          attempts: 1,
+          correct: 1,
+          streak: 1,
+          lastSeen: now,
+          nextReviewAt: now + BOX_INTERVALS[4]
+        };
+      });
+    }
+    if (Array.isArray(legacyGroup.missed)) {
+      legacyGroup.missed.forEach((w) => {
+        const key = String(w || '').trim().toLowerCase();
+        if (!key) return;
+        profile.wordStats[key] = {
+          box: 0,
+          attempts: 1,
+          correct: 0,
+          streak: 0,
+          lastSeen: now,
+          nextReviewAt: 0
+        };
+      });
+    }
+  }
+
+  function syncAvailableWeeklyPacksToProfiles() {
+    const packs = Array.isArray(state.weeklyPacks) ? state.weeklyPacks : [];
+    if (packs.length === 0) return false;
+    let changed = false;
+    state.profiles.forEach((prof) => {
+      if (!Array.isArray(prof.enabledPacks)) prof.enabledPacks = [];
+      if (!Array.isArray(prof.knownPacks)) prof.knownPacks = [];
+      packs.forEach((pack) => {
+        if (!pack || !pack.id) return;
+        if (!prof.knownPacks.includes(pack.id)) {
+          prof.knownPacks.push(pack.id);
+          if (!prof.enabledPacks.includes(pack.id)) {
+            prof.enabledPacks.push(pack.id);
+          }
+          changed = true;
+        }
+      });
+    });
+    return changed;
+  }
+
+  function parseWeeklyPacksPayload(data) {
+    const rawList = Array.isArray(data)
+      ? data
+      : (data && Array.isArray(data.packs) ? data.packs : []);
+    const clean = [];
+    const seenIds = new Set();
+    rawList.forEach((pack) => {
+      if (!pack || typeof pack.id !== 'string' || !pack.id.trim()) return;
+      const id = pack.id.trim();
+      if (seenIds.has(id)) return;
+      seenIds.add(id);
+      clean.push({
+        id: id,
+        title: typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim() : id,
+        publishedAt: typeof pack.publishedAt === 'string' ? pack.publishedAt : '',
+        age4_5: Array.isArray(pack.age4_5) ? pack.age4_5 : [],
+        age8_9: Array.isArray(pack.age8_9) ? pack.age8_9 : []
+      });
+    });
+    return clean;
+  }
+
   function loadPersistedState() {
     try {
       migrateLegacyStorageKeys();
 
-      const savedScore = parseInt(localStorage.getItem(STORAGE_KEYS.score), 10);
-      if (!Number.isNaN(savedScore) && savedScore >= 0) {
-        state.score = savedScore;
-      }
-
-      const savedStreak = parseInt(localStorage.getItem(STORAGE_KEYS.streak), 10);
-      if (!Number.isNaN(savedStreak) && savedStreak >= 0) {
-        state.streak = savedStreak;
-      }
-
-      const savedAge = localStorage.getItem(STORAGE_KEYS.ageMode);
-      if (savedAge === 'age4_5' || savedAge === 'age8_9') {
-        state.ageMode = savedAge;
-      }
-
-      const savedSubMode = localStorage.getItem(STORAGE_KEYS.age4SubMode);
-      if (savedSubMode === 'prereader' || savedSubMode === 'typing') {
-        state.age4SubMode = savedSubMode;
-      }
-
-      const rawMastery = localStorage.getItem(STORAGE_KEYS.mastery);
-      if (rawMastery) {
-        const parsedMastery = JSON.parse(rawMastery);
-        if (parsedMastery && typeof parsedMastery === 'object') {
-          state.masteryByAge = Object.assign(state.masteryByAge, parsedMastery);
+      const cachedPacksRaw = localStorage.getItem(STORAGE_KEYS.weeklyPacksCache);
+      if (cachedPacksRaw) {
+        const parsedCache = JSON.parse(cachedPacksRaw);
+        const parsedPacks = parseWeeklyPacksPayload(parsedCache);
+        if (parsedPacks.length > 0) {
+          state.weeklyPacks = parsedPacks;
         }
       }
 
-      const activeProf = getActiveMasteryProfile();
-      const savedTier = activeProf.tier || localStorage.getItem(STORAGE_KEYS.tier);
-      if (savedTier && TIER_POINTS[savedTier]) {
-        state.tier = savedTier;
+      const rawProfiles = localStorage.getItem(STORAGE_KEYS.profilesV2);
+      let loadedV2 = false;
+      if (rawProfiles) {
+        const parsedProfiles = JSON.parse(rawProfiles);
+        if (parsedProfiles && Array.isArray(parsedProfiles.profiles) && parsedProfiles.profiles.length > 0) {
+          state.profiles = parsedProfiles.profiles.map((p, idx) => normalizeProfile(p, idx));
+          const activeId = typeof parsedProfiles.activeProfileId === 'string' ? parsedProfiles.activeProfileId : '';
+          const match = state.profiles.find((p) => p.id === activeId);
+          state.activeProfileId = match ? match.id : state.profiles[0].id;
+          loadedV2 = true;
+        }
+      }
+
+      if (!loadedV2) {
+        const defaults = createDefaultProfiles();
+        const p8 = defaults[0];
+        const p4 = defaults[1];
+        const now = Date.now();
+
+        const rawMastery = localStorage.getItem(STORAGE_KEYS.mastery);
+        let parsedMastery = null;
+        if (rawMastery) {
+          const mObj = JSON.parse(rawMastery);
+          if (mObj && typeof mObj === 'object') {
+            parsedMastery = mObj;
+          }
+        }
+        if (parsedMastery) {
+          migrateLegacyMasteryIntoProfile(p8, parsedMastery.age8_9, now);
+          migrateLegacyMasteryIntoProfile(p4, parsedMastery.age4_5, now);
+        }
+
+        const savedSubMode = localStorage.getItem(STORAGE_KEYS.age4SubMode);
+        if (savedSubMode === 'typing' || savedSubMode === 'prereader') {
+          p4.age4SubMode = savedSubMode;
+        }
+
+        const savedAge = localStorage.getItem(STORAGE_KEYS.ageMode);
+        const activeProf = savedAge === 'age4_5' ? p4 : p8;
+
+        const savedScore = parseInt(localStorage.getItem(STORAGE_KEYS.score), 10);
+        if (!Number.isNaN(savedScore) && savedScore >= 0) {
+          activeProf.score = savedScore;
+        }
+
+        const savedStreak = parseInt(localStorage.getItem(STORAGE_KEYS.streak), 10);
+        if (!Number.isNaN(savedStreak) && savedStreak >= 0) {
+          activeProf.streak = savedStreak;
+        }
+
+        const savedTier = localStorage.getItem(STORAGE_KEYS.tier);
+        const hadMasteryTier = parsedMastery && parsedMastery[activeProf.ageMode] && parsedMastery[activeProf.ageMode].tier;
+        if (!hadMasteryTier && savedTier && TIER_POINTS[savedTier]) {
+          activeProf.tier = savedTier;
+        }
+
+        state.profiles = defaults;
+        state.activeProfileId = activeProf.id;
+      }
+
+      syncAvailableWeeklyPacksToProfiles();
+      syncStateFromActiveProfile();
+
+      if (!loadedV2) {
+        savePersistedState();
       }
 
       const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
@@ -1897,72 +2240,25 @@
         }
       }
     } catch (_) {
-      // Ignore storage access errors in restricted/private contexts
+      if (!Array.isArray(state.profiles) || state.profiles.length === 0) {
+        state.profiles = createDefaultProfiles();
+        state.activeProfileId = state.profiles[0].id;
+      }
+      syncStateFromActiveProfile();
     }
   }
 
-  let syncDebounceTimer = null;
-
-  function scheduleServerBackup(extraPayload) {
-    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(() => {
-      syncServerProgress(extraPayload);
-    }, 1200);
-  }
-
-  async function syncServerProgress(extraPayload) {
-    if (window.location.protocol === 'file:') return;
+  function savePersistedState() {
     try {
-      const payload = Object.assign({
-        spellbulb: {
-          mastery: state.masteryByAge,
-          score: state.score,
-          streak: state.streak,
-          ageMode: state.ageMode
-        }
-      }, extraPayload || {});
-      const res = await fetch('/api/kids/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const srvSpell = data && data.progress && (data.progress.spellbulb || data.progress.spellingbee);
-      if (!srvSpell) return;
-
-      if (srvSpell.mastery && typeof srvSpell.mastery === 'object') {
-        state.masteryByAge = Object.assign({}, state.masteryByAge, srvSpell.mastery);
-        try {
-          localStorage.setItem(STORAGE_KEYS.mastery, JSON.stringify(state.masteryByAge));
-        } catch (_) {}
-      }
-      if (typeof srvSpell.score === 'number' && srvSpell.score > state.score) {
-        state.score = srvSpell.score;
-        try {
-          localStorage.setItem(STORAGE_KEYS.score, String(state.score));
-        } catch (_) {}
-      }
-      updateTopBar();
-    } catch (_) {
-      // Silently ignore when running on static GitHub Pages without Chief of Staff backend
-    }
-  }
-
-  function savePersistedState(extraPayload) {
-    try {
-      const activeProf = getActiveMasteryProfile();
-      activeProf.tier = state.tier;
-      localStorage.setItem(STORAGE_KEYS.score, String(state.score));
-      localStorage.setItem(STORAGE_KEYS.streak, String(state.streak));
-      localStorage.setItem(STORAGE_KEYS.tier, state.tier);
-      localStorage.setItem(STORAGE_KEYS.ageMode, state.ageMode);
-      localStorage.setItem(STORAGE_KEYS.age4SubMode, state.age4SubMode);
-      localStorage.setItem(STORAGE_KEYS.mastery, JSON.stringify(state.masteryByAge));
+      syncActiveProfileFromState();
+      const payload = {
+        activeProfileId: state.activeProfileId,
+        profiles: state.profiles
+      };
+      localStorage.setItem(STORAGE_KEYS.profilesV2, JSON.stringify(payload));
     } catch (_) {
       // Ignore storage write errors
     }
-    scheduleServerBackup(extraPayload);
   }
 
   function applyTheme(theme) {
@@ -2028,14 +2324,72 @@
   async function loadExternalWordBank() {
     if (window.location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/word_bank.json?v=6', { cache: 'no-cache' });
+      const res = await fetch('data/word_bank.json?v=7', { cache: 'no-cache' });
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data)) {
         mergeWordsIntoBank(data);
+        updateTopBar();
       }
     } catch (_) {
       // Embedded word bank is already active
+    }
+  }
+
+  function mergeWeeklyPackLists(primaryPacks, otaPacks) {
+    const byId = new Map();
+    (Array.isArray(primaryPacks) ? primaryPacks : []).forEach((p) => {
+      if (p && p.id) byId.set(p.id, p);
+    });
+    (Array.isArray(otaPacks) ? otaPacks : []).forEach((p) => {
+      if (p && p.id) byId.set(p.id, p);
+    });
+    return Array.from(byId.values());
+  }
+
+  function applyLoadedWeeklyPacks(packs) {
+    if (!Array.isArray(packs) || packs.length === 0) return;
+    state.weeklyPacks = packs;
+    try {
+      localStorage.setItem(STORAGE_KEYS.weeklyPacksCache, JSON.stringify({ version: 1, packs: packs }));
+    } catch (_) {}
+    syncAvailableWeeklyPacksToProfiles();
+    savePersistedState();
+    updateTopBar();
+    if (dom.profileModal && !dom.profileModal.hidden) {
+      renderProfileModal();
+    }
+  }
+
+  async function loadWeeklyPacks() {
+    if (window.location.protocol === 'file:') return;
+    try {
+      const res = await fetch('data/weekly_packs.json?v=7', { cache: 'no-cache' });
+      if (res.ok) {
+        const data = await res.json();
+        const parsed = parseWeeklyPacksPayload(data);
+        if (parsed.length > 0) {
+          applyLoadedWeeklyPacks(mergeWeeklyPackLists(state.weeklyPacks, parsed));
+        }
+      }
+    } catch (_) {
+      // Cached or offline packs remain active
+    }
+
+    // In the Android WebView (appassets.androidplatform.net), also pull static OTA weekly drops from theshybulb.com
+    if (window.location && window.location.hostname === 'appassets.androidplatform.net') {
+      try {
+        const otaRes = await fetch('https://theshybulb.com/spellbulb/data/weekly_packs.json', { cache: 'no-cache' });
+        if (otaRes.ok) {
+          const otaData = await otaRes.json();
+          const otaParsed = parseWeeklyPacksPayload(otaData);
+          if (otaParsed.length > 0) {
+            applyLoadedWeeklyPacks(mergeWeeklyPackLists(state.weeklyPacks, otaParsed));
+          }
+        }
+      } catch (_) {
+        // Offline or unreachable — bundled/cached weekly packs remain active
+      }
     }
   }
 
@@ -2283,14 +2637,17 @@
 
   function getPrereaderWordsByLength(wordLen) {
     const byWord = new Map();
-    AGE_4_5_WORD_BANK.forEach((entry) => {
+    const prof = getActiveProfile();
+    const sourceBank = prof.ageMode === 'age4_5' ? getWordBankForProfile(prof) : AGE_4_5_WORD_BANK;
+    sourceBank.forEach((entry) => {
       if (entry && typeof entry.word === 'string') {
         const clean = entry.word.trim().toLowerCase();
         if (clean.length === wordLen) {
           byWord.set(clean, {
             word: clean,
             difficulty: entry.difficulty || 'easy',
-            hints: Array.isArray(entry.hints) ? entry.hints : []
+            hints: Array.isArray(entry.hints) ? entry.hints : [],
+            isWeekly: Boolean(entry.isWeekly)
           });
         }
       }
@@ -2402,6 +2759,12 @@
       if (found) return found;
     }
     const bank = getPrereaderWordsByLength(wordLen);
+    const prof = getActiveProfile();
+    const stats = prof && prof.wordStats ? prof.wordStats : {};
+    const unseenWeekly = bank.filter((e) => e.isWeekly && !used.has(e.word) && !stats[e.word]);
+    if (unseenWeekly.length > 0) {
+      return randomChoice(unseenWeekly);
+    }
     const fresh = bank.filter((e) => !used.has(e.word));
     return randomChoice(fresh.length > 0 ? fresh : bank);
   }
@@ -2676,19 +3039,33 @@
   }
 
   function pickPrereaderRoundItems(tier, count) {
-    const prof = getActiveMasteryProfile();
-    const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
-    const missedList = Array.isArray(prof.missed)
-      ? prof.missed.filter((w) => isValidPrereaderTarget(w))
-      : [];
+    const prof = getActiveProfile();
+    const stats = prof.wordStats && typeof prof.wordStats === 'object' ? prof.wordStats : {};
+    const now = Date.now();
+    const masteredSet = new Set();
+    const dueKeys = [];
+
+    Object.keys(stats).forEach((k) => {
+      const st = stats[k];
+      if (!st) return;
+      if (st.box >= 1) masteredSet.add(k);
+      if (isValidPrereaderTarget(k) && (st.box === 0 || (typeof st.nextReviewAt === 'number' && st.nextReviewAt <= now))) {
+        dueKeys.push({ key: k, box: st.box || 0, nextReviewAt: st.nextReviewAt || 0 });
+      }
+    });
+
+    dueKeys.sort((a, b) => {
+      if (a.box === 0 && b.box !== 0) return -1;
+      if (a.box !== 0 && b.box === 0) return 1;
+      return a.nextReviewAt - b.nextReviewAt;
+    });
 
     const items = [];
     const seenTargets = new Set();
-    const reviewCap = Math.min(Math.round(count * 0.4), missedList.length);
-    const shuffledMissed = shuffleArray(missedList);
+    const reviewCap = Math.min(4, Math.round(count * 0.4), dueKeys.length);
 
-    for (let i = 0; i < shuffledMissed.length && items.length < reviewCap; i++) {
-      const target = shuffledMissed[i];
+    for (let i = 0; i < dueKeys.length && items.length < reviewCap; i++) {
+      const target = dueKeys[i].key;
       if (seenTargets.has(target)) continue;
       const usedTargets = new Set(masteredSet);
       seenTargets.forEach((s) => usedTargets.add(s));
@@ -2697,7 +3074,12 @@
       items.push(item);
     }
 
-    while (items.length < count) {
+    const curTierIdx = TIER_ORDER.indexOf(tier);
+    const hasNextTier = curTierIdx >= 0 && curTierIdx < TIER_ORDER.length - 1;
+    const stretchCap = hasNextTier ? Math.min(2, Math.max(0, count - items.length)) : 0;
+    const coreTargetTotal = count - stretchCap;
+
+    while (items.length < coreTargetTotal) {
       const usedTargets = new Set(masteredSet);
       seenTargets.forEach((s) => usedTargets.add(s));
       const item = buildPrereaderItem(tier, 'core', null, usedTargets);
@@ -2705,7 +3087,18 @@
       items.push(item);
     }
 
-    return items;
+    if (stretchCap > 0) {
+      const nextTier = TIER_ORDER[curTierIdx + 1];
+      while (items.length < count) {
+        const usedTargets = new Set(masteredSet);
+        seenTargets.forEach((s) => usedTargets.add(s));
+        const item = buildPrereaderItem(nextTier, 'stretch', null, usedTargets);
+        seenTargets.add(item.word);
+        items.push(item);
+      }
+    }
+
+    return shuffleArray(items);
   }
 
   function renderPrereaderPrompt(item) {
@@ -2819,61 +3212,133 @@
     return arr;
   }
 
+  function sortCoreCandidates(list, stats, usedSet) {
+    const unseenWeekly = [];
+    const unseenBase = [];
+    const boxZero = [];
+    const masteredFresh = [];
+
+    shuffleArray(list).forEach((w) => {
+      const key = w.word.toLowerCase();
+      const st = stats[key];
+      if (!st) {
+        if (w.isWeekly) unseenWeekly.push(w);
+        else unseenBase.push(w);
+      } else if (st.box === 0) {
+        boxZero.push(w);
+      } else if (!usedSet.has(w.word)) {
+        masteredFresh.push(w);
+      }
+    });
+
+    masteredFresh.sort((a, b) => {
+      const sa = stats[a.word.toLowerCase()];
+      const sb = stats[b.word.toLowerCase()];
+      const la = sa && typeof sa.lastSeen === 'number' ? sa.lastSeen : 0;
+      const lb = sb && typeof sb.lastSeen === 'number' ? sb.lastSeen : 0;
+      return la - lb;
+    });
+
+    return unseenWeekly.concat(unseenBase, boxZero, masteredFresh);
+  }
+
   function pickRoundWordsForTier(tier, count) {
     const bank = getActiveWordBank();
+    const prof = getActiveProfile();
+    const stats = prof.wordStats && typeof prof.wordStats === 'object' ? prof.wordStats : {};
+    const now = Date.now();
+    const curTierIdx = TIER_ORDER.indexOf(tier);
     const tierPool = bank.filter((w) => w.difficulty === tier);
-    const prof = getActiveMasteryProfile();
-    const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
-    const missedSet = new Set(Array.isArray(prof.missed) ? prof.missed : []);
     const usedSet = state.usedWordsByTier[tier] || new Set();
+    const pickedKeys = new Set();
 
-    // 1. Prioritize up to 3 previously missed words from this tier so the child masters them
-    const dueMissed = tierPool.filter((w) => missedSet.has(w.word.toLowerCase()));
-    const reviewPick = shuffleArray(dueMissed).slice(0, Math.min(3, count));
-    const pickedWords = new Set(reviewPick.map((w) => w.word.toLowerCase()));
+    // 1. Review bucket (up to 4): box === 0 first, then overdue nextReviewAt <= now
+    const dueCandidates = bank.filter((w) => {
+      const key = w.word.toLowerCase();
+      const wTierIdx = TIER_ORDER.indexOf(w.difficulty);
+      if (curTierIdx >= 0 && wTierIdx > curTierIdx) return false;
+      return isWordDue(prof, key, now);
+    });
+    dueCandidates.sort((a, b) => {
+      const sa = stats[a.word.toLowerCase()];
+      const sb = stats[b.word.toLowerCase()];
+      const aZero = sa && sa.box === 0 ? 0 : 1;
+      const bZero = sb && sb.box === 0 ? 0 : 1;
+      if (aZero !== bZero) return aZero - bZero;
+      const aCur = a.difficulty === tier ? 0 : 1;
+      const bCur = b.difficulty === tier ? 0 : 1;
+      if (aCur !== bCur) return aCur - bCur;
+      const na = sa && typeof sa.nextReviewAt === 'number' ? sa.nextReviewAt : 0;
+      const nb = sb && typeof sb.nextReviewAt === 'number' ? sb.nextReviewAt : 0;
+      return na - nb;
+    });
 
-    // 2. Next, pick from unmastered & unseen words in this tier
-    let unmastered = tierPool.filter(
-      (w) => !masteredSet.has(w.word.toLowerCase()) && !pickedWords.has(w.word.toLowerCase())
-    );
-    let unseenUnmastered = unmastered.filter((w) => !usedSet.has(w.word));
+    const reviewCap = Math.min(4, count);
+    const reviewPick = dueCandidates.slice(0, reviewCap).map((w) => {
+      pickedKeys.add(w.word.toLowerCase());
+      return Object.assign({}, w, { bucket: 'review' });
+    });
 
-    const remainingNeeded = count - reviewPick.length;
-    let freshPool = unseenUnmastered.length >= remainingNeeded ? unseenUnmastered : unmastered;
-
-    // 3. If the child has mastered almost the entire tier, top up with shuffled words from the tier
-    if (freshPool.length < remainingNeeded) {
-      usedSet.clear();
-      const fallback = tierPool.filter((w) => !pickedWords.has(w.word.toLowerCase()));
-      freshPool = [
-        ...freshPool,
-        ...shuffleArray(fallback.filter((w) => !freshPool.includes(w)))
-      ];
+    // 2. Stretch bucket (up to 2 from next tier up, unless already at stretch)
+    const stretchPick = [];
+    if (curTierIdx >= 0 && curTierIdx < TIER_ORDER.length - 1) {
+      const nextTier = TIER_ORDER[curTierIdx + 1];
+      const stretchPool = bank.filter(
+        (w) => w.difficulty === nextTier && !pickedKeys.has(w.word.toLowerCase())
+      );
+      const stretchCap = Math.min(2, Math.max(0, count - reviewPick.length));
+      const orderedStretch = sortCoreCandidates(stretchPool, stats, new Set());
+      const stretchSource = orderedStretch.length >= stretchCap
+        ? orderedStretch
+        : orderedStretch.concat(shuffleArray(stretchPool.filter((w) => !orderedStretch.includes(w))));
+      stretchSource.slice(0, stretchCap).forEach((w) => {
+        pickedKeys.add(w.word.toLowerCase());
+        stretchPick.push(Object.assign({}, w, { bucket: 'stretch' }));
+      });
     }
 
-    const picked = [...reviewPick, ...shuffleArray(freshPool).slice(0, remainingNeeded)];
-    picked.forEach((w) => usedSet.add(w.word));
-    return picked;
+    // 3. Core bucket (remaining slots from active tier, weekly unseen first)
+    const coreNeeded = Math.max(0, count - reviewPick.length - stretchPick.length);
+    const remainingTier = tierPool.filter((w) => !pickedKeys.has(w.word.toLowerCase()));
+    let coreOrdered = sortCoreCandidates(remainingTier, stats, usedSet);
+
+    if (coreOrdered.length < coreNeeded) {
+      usedSet.clear();
+      const extraTier = shuffleArray(remainingTier.filter((w) => !coreOrdered.includes(w)));
+      coreOrdered = coreOrdered.concat(extraTier);
+    }
+    if (coreOrdered.length < coreNeeded) {
+      const extraBank = shuffleArray(
+        bank.filter((w) => !pickedKeys.has(w.word.toLowerCase()) && !coreOrdered.includes(w))
+      );
+      coreOrdered = coreOrdered.concat(extraBank);
+    }
+
+    const corePick = coreOrdered.slice(0, coreNeeded).map((w) => {
+      pickedKeys.add(w.word.toLowerCase());
+      usedSet.add(w.word);
+      return Object.assign({}, w, { bucket: 'core' });
+    });
+
+    return shuffleArray(reviewPick.concat(corePick, stretchPick));
   }
 
   function updateTopBar() {
     const totalInRound = state.roundWords.length || ROUND_LENGTH;
     const currentNum = Math.min(state.currentIndex + 1, totalInRound);
-    const prof = getActiveMasteryProfile();
-    const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
+    const prof = getActiveProfile();
+    const stats = prof.wordStats && typeof prof.wordStats === 'object' ? prof.wordStats : {};
     const prereaderActive = isPrereaderMode();
     const bank = getActiveWordBank();
     const totalMastered = prereaderActive
-      ? masteredSet.size
-      : bank.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
+      ? Object.keys(stats).filter((k) => stats[k] && stats[k].box >= 1).length
+      : bank.filter((w) => isWordMastered(prof, w.word)).length;
+
+    if (dom.profileSwitcherBtn) {
+      dom.profileSwitcherBtn.textContent = prof.avatar + ' ' + prof.name + ' ▾';
+    }
 
     dom.statusReadout.textContent = `Score: ${state.score} · ★ ${totalMastered} Mastered · ${currentNum}/${totalInRound}`;
-
-    if (dom.ageButtons) {
-      dom.ageButtons.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.age === state.ageMode);
-      });
-    }
 
     if (dom.age4ModePill) {
       dom.age4ModePill.hidden = state.ageMode !== 'age4_5';
@@ -2894,7 +3359,7 @@
         btn.textContent = baseLabel;
       } else {
         const tierWords = bank.filter((w) => w.difficulty === t);
-        const tierMastered = tierWords.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
+        const tierMastered = tierWords.filter((w) => isWordMastered(prof, w.word)).length;
         btn.textContent = tierMastered > 0 ? `${baseLabel} (${tierMastered}/${tierWords.length})` : baseLabel;
       }
     });
@@ -3041,10 +3506,9 @@
     // Auto-advance tier if child achieved >= 80% accuracy on a full round
     const prereaderActive = isPrereaderMode();
     const bank = getActiveWordBank();
-    const prof = getActiveMasteryProfile();
-    const masteredSet = new Set(Array.isArray(prof.mastered) ? prof.mastered : []);
+    const prof = getActiveProfile();
     const tierWords = bank.filter((w) => w.difficulty === state.tier);
-    const tierMastered = tierWords.filter((w) => masteredSet.has(w.word.toLowerCase())).length;
+    const tierMastered = tierWords.filter((w) => isWordMastered(prof, w.word)).length;
     const curTierIdx = TIER_ORDER.indexOf(state.tier);
     const meetsMasteryGate = prereaderActive
       ? true
@@ -3201,21 +3665,339 @@
     });
   }
 
+  // ================= Profiles Modal & Switching =================
+  function clearSessionUsedWords() {
+    Object.keys(state.usedWordsByTier).forEach((t) => {
+      if (state.usedWordsByTier[t] && typeof state.usedWordsByTier[t].clear === 'function') {
+        state.usedWordsByTier[t].clear();
+      }
+    });
+  }
+
+  function countProfileSrsSummary(prof, nowTs) {
+    const now = typeof nowTs === 'number' ? nowTs : Date.now();
+    const stats = prof.wordStats && typeof prof.wordStats === 'object' ? prof.wordStats : {};
+    const bank = getWordBankForProfile(prof);
+    const weeklyCount = getWeeklyWordsForProfile(prof).length;
+
+    let dueCount = 0;
+    Object.keys(stats).forEach((k) => {
+      const st = stats[k];
+      if (!st) return;
+      if (st.box === 0 || (typeof st.nextReviewAt === 'number' && st.nextReviewAt <= now)) {
+        dueCount += 1;
+      }
+    });
+
+    const masteredCount = prof.ageMode === 'age4_5'
+      ? Object.keys(stats).filter((k) => stats[k] && stats[k].box >= 1).length
+      : bank.filter((w) => isWordMastered(prof, w.word)).length;
+
+    return {
+      dueCount: dueCount,
+      masteredCount: masteredCount,
+      weeklyCount: weeklyCount
+    };
+  }
+
+  function switchProfile(profileId) {
+    const target = state.profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    if (target.id === state.activeProfileId) {
+      closeProfileModal();
+      return;
+    }
+    syncActiveProfileFromState();
+    state.activeProfileId = target.id;
+    syncStateFromActiveProfile();
+    clearSessionUsedWords();
+    state.packsDirtyInModal = false;
+    savePersistedState();
+    closeProfileModal();
+    startRound();
+  }
+
+  function deleteProfile(profileId) {
+    if (state.profiles.length <= 1) return;
+    const idx = state.profiles.findIndex((p) => p.id === profileId);
+    if (idx < 0) return;
+    const wasActive = state.profiles[idx].id === state.activeProfileId;
+    state.profiles.splice(idx, 1);
+
+    if (wasActive) {
+      state.activeProfileId = state.profiles[0].id;
+      syncStateFromActiveProfile();
+      clearSessionUsedWords();
+      savePersistedState();
+      renderProfileModal();
+      startRound();
+    } else {
+      savePersistedState();
+      renderProfileModal();
+    }
+  }
+
+  function createProfile(nameRaw, avatarRaw, ageModeRaw) {
+    const cleanName = (nameRaw || '').trim().slice(0, 24);
+    if (!cleanName) return;
+    const ageMode = ageModeRaw === 'age4_5' ? 'age4_5' : 'age8_9';
+    const avatar = (avatarRaw || '').trim() || (ageMode === 'age4_5' ? '👧' : '👦');
+    const allPackIds = (Array.isArray(state.weeklyPacks) ? state.weeklyPacks : [])
+      .map((p) => p.id)
+      .filter(Boolean);
+
+    syncActiveProfileFromState();
+
+    const newProfile = {
+      id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      avatar: avatar,
+      ageMode: ageMode,
+      age4SubMode: 'prereader',
+      tier: 'easy',
+      score: 0,
+      streak: 0,
+      wordStats: {},
+      enabledPacks: allPackIds.slice(),
+      knownPacks: allPackIds.slice()
+    };
+
+    state.profiles.push(newProfile);
+    state.activeProfileId = newProfile.id;
+    syncStateFromActiveProfile();
+    clearSessionUsedWords();
+    state.packsDirtyInModal = false;
+    savePersistedState();
+    closeProfileModal();
+    startRound();
+  }
+
+  function toggleProfileWeeklyPack(packId, enabled) {
+    const prof = getActiveProfile();
+    if (!Array.isArray(prof.enabledPacks)) prof.enabledPacks = [];
+    if (!Array.isArray(prof.knownPacks)) prof.knownPacks = [];
+    if (!prof.knownPacks.includes(packId)) {
+      prof.knownPacks.push(packId);
+    }
+    if (enabled) {
+      if (!prof.enabledPacks.includes(packId)) {
+        prof.enabledPacks.push(packId);
+      }
+    } else {
+      prof.enabledPacks = prof.enabledPacks.filter((id) => id !== packId);
+    }
+    state.packsDirtyInModal = true;
+    savePersistedState();
+    updateTopBar();
+    renderProfileModal();
+  }
+
+  function renderProfileModal() {
+    if (!dom.profileList || !dom.weeklyPacksList) return;
+    const activeProf = getActiveProfile();
+    const now = Date.now();
+    const canDelete = state.profiles.length > 1;
+
+    dom.profileList.innerHTML = '';
+    state.profiles.forEach((prof) => {
+      const isActive = prof.id === activeProf.id;
+      const summary = countProfileSrsSummary(prof, now);
+
+      const itemEl = document.createElement('div');
+      itemEl.className = isActive ? 'profile-item is-active' : 'profile-item';
+
+      const mainEl = document.createElement('div');
+      mainEl.className = 'profile-item-main';
+
+      const avatarSpan = document.createElement('span');
+      avatarSpan.className = 'profile-item-avatar';
+      avatarSpan.textContent = prof.avatar;
+
+      const infoEl = document.createElement('div');
+      infoEl.className = 'profile-item-info';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'profile-item-name-row';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'profile-item-name';
+      nameSpan.textContent = prof.name;
+
+      const levelBadge = document.createElement('span');
+      levelBadge.className = 'profile-level-badge';
+      levelBadge.textContent = prof.ageMode === 'age4_5' ? 'Age 4–5 Pre-Reader' : 'Age 8–9 Bee';
+
+      nameRow.appendChild(nameSpan);
+      nameRow.appendChild(levelBadge);
+
+      const srsMeta = document.createElement('div');
+      srsMeta.className = 'profile-srs-meta';
+      srsMeta.textContent =
+        'Due: ' + summary.dueCount +
+        ' · Mastered: ' + summary.masteredCount +
+        ' · Weekly: +' + summary.weeklyCount + ' words';
+
+      infoEl.appendChild(nameRow);
+      infoEl.appendChild(srsMeta);
+
+      mainEl.appendChild(avatarSpan);
+      mainEl.appendChild(infoEl);
+
+      const actionsEl = document.createElement('div');
+      actionsEl.className = 'profile-item-actions';
+
+      const switchBtn = document.createElement('button');
+      switchBtn.type = 'button';
+      switchBtn.className = isActive ? 'profile-switch-btn is-active' : 'profile-switch-btn';
+      switchBtn.textContent = isActive ? '✓ Active' : 'Switch';
+      if (!isActive) {
+        switchBtn.addEventListener('click', () => switchProfile(prof.id));
+      }
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'profile-delete-btn';
+      deleteBtn.textContent = '🗑';
+      deleteBtn.title = canDelete ? ('Delete ' + prof.name) : 'At least one profile is required';
+      deleteBtn.setAttribute('aria-label', 'Delete ' + prof.name);
+      deleteBtn.disabled = !canDelete;
+      deleteBtn.addEventListener('click', () => deleteProfile(prof.id));
+
+      actionsEl.appendChild(switchBtn);
+      actionsEl.appendChild(deleteBtn);
+
+      itemEl.appendChild(mainEl);
+      itemEl.appendChild(actionsEl);
+      dom.profileList.appendChild(itemEl);
+    });
+
+    if (dom.weeklyPacksHeading) {
+      dom.weeklyPacksHeading.textContent = 'Weekly Word Packs · ' + activeProf.name;
+    }
+
+    dom.weeklyPacksList.innerHTML = '';
+    const ageKey = activeProf.ageMode === 'age4_5' ? 'age4_5' : 'age8_9';
+    const matchingPacks = (Array.isArray(state.weeklyPacks) ? state.weeklyPacks : []).filter(
+      (pack) => pack && Array.isArray(pack[ageKey]) && pack[ageKey].length > 0
+    );
+
+    if (matchingPacks.length === 0) {
+      const emptyMsg = document.createElement('p');
+      emptyMsg.className = 'weekly-packs-empty';
+      emptyMsg.textContent = 'No weekly packs loaded yet.';
+      dom.weeklyPacksList.appendChild(emptyMsg);
+    } else {
+      const enabledSet = new Set(Array.isArray(activeProf.enabledPacks) ? activeProf.enabledPacks : []);
+      matchingPacks.forEach((pack) => {
+        const labelEl = document.createElement('label');
+        labelEl.className = 'weekly-pack-item';
+
+        const leftEl = document.createElement('span');
+        leftEl.className = 'weekly-pack-left';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'weekly-pack-checkbox';
+        checkbox.checked = enabledSet.has(pack.id);
+        checkbox.addEventListener('change', () => {
+          toggleProfileWeeklyPack(pack.id, checkbox.checked);
+        });
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = pack.title || pack.id;
+
+        leftEl.appendChild(checkbox);
+        leftEl.appendChild(titleSpan);
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'weekly-pack-count';
+        countSpan.textContent = '+' + pack[ageKey].length + ' words';
+
+        labelEl.appendChild(leftEl);
+        labelEl.appendChild(countSpan);
+        dom.weeklyPacksList.appendChild(labelEl);
+      });
+    }
+  }
+
+  function openProfileModal() {
+    if (!dom.profileModal) return;
+    state.packsDirtyInModal = false;
+    renderProfileModal();
+    dom.profileModal.hidden = false;
+    if (dom.profileSwitcherBtn) {
+      dom.profileSwitcherBtn.setAttribute('aria-expanded', 'true');
+    }
+    if (dom.profileModalClose) {
+      dom.profileModalClose.focus();
+    }
+  }
+
+  function closeProfileModal() {
+    if (!dom.profileModal) return;
+    dom.profileModal.hidden = true;
+    if (dom.profileSwitcherBtn) {
+      dom.profileSwitcherBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (state.packsDirtyInModal) {
+      state.packsDirtyInModal = false;
+      if (state.currentIndex === 0 && !state.submitted && state.missedInRound.length === 0) {
+        startRound();
+      }
+    }
+  }
+
   // ================= Event Listeners =================
   function bindEvents() {
     initTouchKeyboard();
 
-    if (dom.ageButtons) {
-      dom.ageButtons.forEach((btn) => {
+    if (dom.profileSwitcherBtn) {
+      dom.profileSwitcherBtn.addEventListener('click', () => {
+        openProfileModal();
+      });
+    }
+
+    if (dom.profileModalClose) {
+      dom.profileModalClose.addEventListener('click', () => {
+        closeProfileModal();
+      });
+    }
+
+    if (dom.profileModal) {
+      dom.profileModal.addEventListener('click', (e) => {
+        if (e.target === dom.profileModal) {
+          closeProfileModal();
+        }
+      });
+    }
+
+    if (dom.newProfileAvatars) {
+      const avatarBtns = Array.from(dom.newProfileAvatars.querySelectorAll('.avatar-choice-btn'));
+      avatarBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const newAge = btn.dataset.age;
-          if (!newAge || newAge === state.ageMode) return;
-          state.ageMode = newAge;
-          const prof = getActiveMasteryProfile();
-          state.tier = (prof && TIER_POINTS[prof.tier]) ? prof.tier : 'easy';
-          savePersistedState();
-          startRound();
+          const av = btn.dataset.avatar;
+          if (!av) return;
+          state.selectedNewAvatar = av;
+          avatarBtns.forEach((b) => {
+            const isSel = b === btn;
+            b.classList.toggle('active', isSel);
+            b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+          });
         });
+      });
+    }
+
+    if (dom.addProfileForm) {
+      dom.addProfileForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameVal = dom.newProfileName ? dom.newProfileName.value : '';
+        const levelVal = dom.newProfileLevel ? dom.newProfileLevel.value : 'age8_9';
+        if (!nameVal || !nameVal.trim()) {
+          if (dom.newProfileName) dom.newProfileName.focus();
+          return;
+        }
+        createProfile(nameVal, state.selectedNewAvatar, levelVal);
+        if (dom.newProfileName) dom.newProfileName.value = '';
       });
     }
 
@@ -3289,6 +4071,24 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (dom.profileModal && !dom.profileModal.hidden) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeProfileModal();
+        }
+        return;
+      }
+
+      const activeTag = document.activeElement && document.activeElement.tagName
+        ? document.activeElement.tagName.toUpperCase()
+        : '';
+      if (
+        document.activeElement !== dom.spellInput &&
+        (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA')
+      ) {
+        return;
+      }
+
       if (e.altKey && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault();
         const currentWord = state.roundWords[state.currentIndex];
@@ -3376,8 +4176,7 @@
     bindEvents();
     startRound();
     await loadExternalWordBank();
-    syncServerProgress();
-    setInterval(() => syncServerProgress(), 60000);
+    await loadWeeklyPacks();
   }
 
   if (document.readyState === 'loading') {
