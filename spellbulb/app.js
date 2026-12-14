@@ -2,7 +2,7 @@
   'use strict';
 
   /**
-   * Embedded 80-word bank (20 per tier: easy, medium, hard, stretch)
+   * Embedded 140-word bank (20 easy, 35 medium, 40 hard, 45 stretch)
    * Works offline via file:// and can be extended via data/word_bank.json or localStorage.
    */
   const EMBEDDED_WORD_BANK = [
@@ -228,7 +228,7 @@
       hints: ["Starts with 'wa' and ends with 'tch'"]
     },
 
-    // ================= MEDIUM (Grade 3, 15 pts) =================
+    // ================= MEDIUM (Grade 3-4, 15 pts) =================
     {
       word: "adventure",
       grade: 3,
@@ -449,8 +449,173 @@
       exampleSentence: "Sunny weather is expected for Saturday's picnic.",
       hints: ["Spelled with 'ea' in the first syllable: weath-er"]
     },
+    {
+      word: "avalanche",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "AV-uh-lanch",
+      partOfSpeech: "noun",
+      definition: "A large mass of snow, ice, and rocks sliding rapidly down a mountainside.",
+      exampleSentence: "Skiers stay off steep slopes when there is a risk of an avalanche.",
+      hints: ["Starts with 'ava-' and ends with '-lanche'"]
+    },
+    {
+      word: "boundary",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "BOWN-duh-ree",
+      partOfSpeech: "noun",
+      definition: "A line that marks the limits of an area or a dividing line.",
+      exampleSentence: "The white chalk line marked the outer boundary of the soccer field.",
+      hints: ["Uses 'ou' in the first syllable and '-ary' at the end"]
+    },
+    {
+      word: "century",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "SEN-chuh-ree",
+      partOfSpeech: "noun",
+      definition: "A period of one hundred years.",
+      exampleSentence: "The old oak tree in the town square has stood for over a century.",
+      hints: ["Starts with soft 'c' and ends with '-tury'"]
+    },
+    {
+      word: "compass",
+      grade: 3,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "KUM-puhs",
+      partOfSpeech: "noun",
+      definition: "An instrument containing a magnetized needle that shows north.",
+      exampleSentence: "Our hiking guide checked her compass before entering the forest trail.",
+      hints: ["Starts with 'com-' and ends with double 'ss': com-pass"]
+    },
+    {
+      word: "courage",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "KUR-ij",
+      partOfSpeech: "noun",
+      definition: "The ability to do something difficult even when you feel afraid.",
+      exampleSentence: "It took great courage for the shy student to speak on stage.",
+      hints: ["Uses 'our' in the first syllable and ends with '-age'"]
+    },
+    {
+      word: "delicate",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "DEL-i-kit",
+      partOfSpeech: "adjective",
+      definition: "Very fine in texture or structure; easily broken or damaged.",
+      exampleSentence: "Handle the butterfly's delicate wings with extreme care.",
+      hints: ["Three syllables: del-i-cate"]
+    },
+    {
+      word: "dolphin",
+      grade: 3,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "DOL-fin",
+      partOfSpeech: "noun",
+      definition: "A smart, playful sea mammal with a curved fin and long snout.",
+      exampleSentence: "A sleek dolphin leaped out of the ocean waves beside our boat.",
+      hints: ["Uses 'ph' for the 'f' sound: dol-phin"]
+    },
+    {
+      word: "emerald",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "EM-er-uhld",
+      partOfSpeech: "noun",
+      definition: "A bright green precious gemstone.",
+      exampleSentence: "The museum displayed a sparkling emerald set in a gold crown.",
+      hints: ["Three syllables: em-er-ald"]
+    },
+    {
+      word: "festival",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "FES-tuh-vuhl",
+      partOfSpeech: "noun",
+      definition: "A joyful day or period of celebration with music, food, and games.",
+      exampleSentence: "Lanterns lit up the streets during the autumn harvest festival.",
+      hints: ["Starts with 'fest-' and ends with '-ival'"]
+    },
+    {
+      word: "galaxy",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "GAL-uhk-see",
+      partOfSpeech: "noun",
+      definition: "A vast system of billions of stars, gas, and dust held together by gravity.",
+      exampleSentence: "Earth and our sun belong to the Milky Way galaxy.",
+      hints: ["Uses 'x' in the middle and ends with 'y': gal-ax-y"]
+    },
+    {
+      word: "glacier",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "GLAY-sher",
+      partOfSpeech: "noun",
+      definition: "A slowly moving mass or river of ice formed by packed snow.",
+      exampleSentence: "The massive blue glacier crept slowly down the Alaskan valley.",
+      hints: ["Uses 'ci' in the second syllable making a 'sh' sound: gla-cier"]
+    },
+    {
+      word: "harmony",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "HAR-muh-nee",
+      partOfSpeech: "noun",
+      definition: "A pleasing arrangement of musical notes or peaceful agreement.",
+      exampleSentence: "The choir sang together in sweet harmony during the concert.",
+      hints: ["Starts with 'har-' and ends with '-mony'"]
+    },
+    {
+      word: "horizon",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "huh-RY-zuhn",
+      partOfSpeech: "noun",
+      definition: "The line where the earth or ocean seems to meet the sky.",
+      exampleSentence: "We watched the golden sun sink slowly below the ocean horizon.",
+      hints: ["Starts with 'h' and ends with '-zon': ho-ri-zon"]
+    },
+    {
+      word: "lantern",
+      grade: 3,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "LAN-tern",
+      partOfSpeech: "noun",
+      definition: "A lamp enclosed in glass or paper with a handle for carrying.",
+      exampleSentence: "She carried a glowing paper lantern along the garden path.",
+      hints: ["Two syllables: lan-tern"]
+    },
+    {
+      word: "volcano",
+      grade: 4,
+      difficulty: "medium",
+      points: 15,
+      phonetic: "vol-KAY-noh",
+      partOfSpeech: "noun",
+      definition: "A mountain with an opening through which lava, ash, and gas erupt.",
+      exampleSentence: "We built a baking-soda volcano for the fourth-grade science fair.",
+      hints: ["Ends with single 'o': vol-ca-no"]
+    },
 
-    // ================= HARD (Grade 3, 20 pts) =================
+    // ================= HARD (Grade 3-5, 20 pts) =================
     {
       word: "accident",
       grade: 3,
@@ -671,8 +836,228 @@
       exampleSentence: "Our class field trip to the science museum is tomorrow.",
       hints: ["Single 'm', double 'r': to-mor-row"]
     },
+    {
+      word: "acquaintance",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "uh-KWAYN-tuhns",
+      partOfSpeech: "noun",
+      definition: "A person one knows slightly, though not yet a close friend.",
+      exampleSentence: "A friendly acquaintance from summer camp waved to me at the library.",
+      hints: ["Starts with 'acq-' and ends with '-ance': ac-quain-tance"]
+    },
+    {
+      word: "archipelago",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "ar-kuh-PEL-uh-goh",
+      partOfSpeech: "noun",
+      definition: "A group or chain of many islands scattered in a body of water.",
+      exampleSentence: "Hawaii is a volcanic archipelago in the middle of the Pacific Ocean.",
+      hints: ["Uses 'ch' for the 'k' sound: ar-chi-pel-a-go"]
+    },
+    {
+      word: "atmosphere",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "AT-muhs-feer",
+      partOfSpeech: "noun",
+      definition: "The envelope of gases surrounding the earth or another planet.",
+      exampleSentence: "Earth's atmosphere shields us from harmful rays and gives us air to breathe.",
+      hints: ["Uses 'ph' for the 'f' sound: at-mo-sphere"]
+    },
+    {
+      word: "catastrophe",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "kuh-TAS-truh-fee",
+      partOfSpeech: "noun",
+      definition: "A sudden event causing great damage or widespread trouble.",
+      exampleSentence: "The coastal town worked together to recover after the flood catastrophe.",
+      hints: ["Uses 'ph' for the 'f' sound and ends with 'e': ca-tas-tro-phe"]
+    },
+    {
+      word: "cinnamon",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "SIN-uh-muhn",
+      partOfSpeech: "noun",
+      definition: "A sweet, warm spice made from the inner bark of certain trees.",
+      exampleSentence: "Grandma sprinkled brown sugar and cinnamon onto the warm apple pie.",
+      hints: ["Double 'n' in the middle, single 'm': cin-na-mon"]
+    },
+    {
+      word: "constellation",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "kon-stuh-LAY-shuhn",
+      partOfSpeech: "noun",
+      definition: "A group of stars forming a recognizable pattern in the night sky.",
+      exampleSentence: "Orion is a bright winter constellation easy to spot on clear nights.",
+      hints: ["Double 'l' before '-ation': con-stel-la-tion"]
+    },
+    {
+      word: "curiosity",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "kyoor-ee-OS-i-tee",
+      partOfSpeech: "noun",
+      definition: "A strong desire to know or learn about something.",
+      exampleSentence: "Her curiosity about insects led her to start a backyard nature journal.",
+      hints: ["Starts with 'cur-' (no 'u' after 'o'): cu-ri-os-i-ty"]
+    },
+    {
+      word: "democracy",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "di-MOK-ruh-see",
+      partOfSpeech: "noun",
+      definition: "A system of government in which citizens choose their leaders by voting.",
+      exampleSentence: "In a democracy, every citizen's vote helps shape the community.",
+      hints: ["Greek roots 'demo-' (people) + '-cracy' (rule)"]
+    },
+    {
+      word: "enthusiastic",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "en-thoo-zee-AS-tik",
+      partOfSpeech: "adjective",
+      definition: "Showing intense and eager enjoyment or interest.",
+      exampleSentence: "The enthusiastic crowd clapped along to every song at the school concert.",
+      hints: ["Uses 'th' and 'si' in the middle: en-thu-si-as-tic"]
+    },
+    {
+      word: "expedition",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "ek-spi-DISH-uhn",
+      partOfSpeech: "noun",
+      definition: "A journey undertaken by a group of people with a specific purpose.",
+      exampleSentence: "The explorers packed warm coats for their Arctic expedition.",
+      hints: ["Starts with 'ex-pe-' and ends with '-dition'"]
+    },
+    {
+      word: "extraordinary",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "ik-STROR-duh-ner-ee",
+      partOfSpeech: "adjective",
+      definition: "Very unusual, remarkable, or beyond what is ordinary.",
+      exampleSentence: "The young violinist gave an extraordinary performance at the recital.",
+      hints: ["Compound of 'extra' + 'ordinary' (keep the 'a' before 'o')"]
+    },
+    {
+      word: "hypothesis",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "hy-POTH-uh-sis",
+      partOfSpeech: "noun",
+      definition: "A testable explanation or educated guess made before an experiment.",
+      exampleSentence: "Before testing the seeds, we wrote down our science hypothesis.",
+      hints: ["Starts with 'hypo-' and ends with '-thesis'"]
+    },
+    {
+      word: "miniature",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "MIN-ee-uh-cher",
+      partOfSpeech: "adjective",
+      definition: "Made on a very small scale compared to normal size.",
+      exampleSentence: "He built a miniature train town complete with tiny trees and bridges.",
+      hints: ["Remember the 'ia' in the middle: min-i-a-ture"]
+    },
+    {
+      word: "mysterious",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "mi-STEER-ee-uhs",
+      partOfSpeech: "adjective",
+      definition: "Difficult or impossible to understand, explain, or identify.",
+      exampleSentence: "We followed the mysterious footprints leading behind the old barn.",
+      hints: ["Uses 'y' after 'm' and ends with '-ious': mys-te-ri-ous"]
+    },
+    {
+      word: "observatory",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "uhb-ZUR-vuh-tor-ee",
+      partOfSpeech: "noun",
+      definition: "A building equipped with telescopes for viewing stars and planets.",
+      exampleSentence: "Our class visited the hilltop observatory to see Saturn's rings.",
+      hints: ["Root word 'observe' + '-atory': ob-ser-va-to-ry"]
+    },
+    {
+      word: "peninsula",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "puh-NIN-suh-luh",
+      partOfSpeech: "noun",
+      definition: "A piece of land bordered by water on three sides and connected to mainland.",
+      exampleSentence: "Florida is a long peninsula stretching between the Atlantic and the Gulf.",
+      hints: ["Single 'n' in 'pen-', single 's' in '-sula': pen-in-su-la"]
+    },
+    {
+      word: "perseverance",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "pur-suh-VEER-uhns",
+      partOfSpeech: "noun",
+      definition: "Continued steady effort to achieve something despite difficulties.",
+      exampleSentence: "With daily practice and perseverance, she finally mastered the tricky piece.",
+      hints: ["Ends with '-ance' and uses 'er' twice: per-se-ver-ance"]
+    },
+    {
+      word: "quarantine",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "KWOR-uhn-teen",
+      partOfSpeech: "noun",
+      definition: "A period of isolation to prevent the spread of illness or pests.",
+      exampleSentence: "Newly arrived zoo animals stay in a short quarantine for a health check.",
+      hints: ["Starts with 'quar-' and ends with '-tine' sounding like 'teen'"]
+    },
+    {
+      word: "restaurant",
+      grade: 5,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "RES-tuh-ront",
+      partOfSpeech: "noun",
+      definition: "A place where people pay to sit and eat freshly prepared meals.",
+      exampleSentence: "Our family went to a cozy Italian restaurant to celebrate Grandpa's birthday.",
+      hints: ["Remember 'au' in the last syllable: res-tau-rant"]
+    },
+    {
+      word: "thermometer",
+      grade: 4,
+      difficulty: "hard",
+      points: 20,
+      phonetic: "ther-MOM-i-ter",
+      partOfSpeech: "noun",
+      definition: "An instrument for measuring and indicating temperature.",
+      exampleSentence: "The outdoor thermometer dropped below freezing overnight.",
+      hints: ["Starts with 'th' and uses 'o' before 'meter': ther-mom-e-ter"]
+    },
 
-    // ================= STRETCH (Grade 4-5, 25 pts) =================
+    // ================= STRETCH (Grade 4-6, 25 pts) =================
     {
       word: "accommodate",
       grade: 5,
@@ -892,6 +1277,281 @@
       definition: "A performer who can speak without moving their lips so the voice seems to come from a puppet.",
       exampleSentence: "The talented ventriloquist made the wooden puppet tell funny stories.",
       hints: ["Latin roots for belly ('ventri-') + speaker ('-loquist')"]
+    },
+    {
+      word: "acoustics",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "uh-KOO-stiks",
+      partOfSpeech: "noun",
+      definition: "The properties of a room or hall that determine how clearly sound travels.",
+      exampleSentence: "The wooden concert hall was designed for crystal-clear acoustics.",
+      hints: ["Starts with single 'c' and uses 'ou': a-cous-tics"]
+    },
+    {
+      word: "aesthetic",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "es-THET-ik",
+      partOfSpeech: "adjective",
+      definition: "Concerned with beauty or the appreciation of artistic appearance.",
+      exampleSentence: "The garden's stone bridge added a peaceful aesthetic charm to the park.",
+      hints: ["Starts with silent 'a' before 'e': aes-thet-ic"]
+    },
+    {
+      word: "altruism",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "AL-troo-iz-uhm",
+      partOfSpeech: "noun",
+      definition: "Selfless concern for the well-being of other people.",
+      exampleSentence: "Volunteering at the food pantry every weekend showed true altruism.",
+      hints: ["Starts with 'al-' and ends with '-ism': al-tru-ism"]
+    },
+    {
+      word: "ambiguous",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "am-BIG-yoo-uhs",
+      partOfSpeech: "adjective",
+      definition: "Open to more than one interpretation; not having one obvious meaning.",
+      exampleSentence: "The riddle's ambiguous clue puzzled everyone in the classroom.",
+      hints: ["Ends with '-uous': am-big-u-ous"]
+    },
+    {
+      word: "anachronism",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "uh-NAK-ruh-niz-uhm",
+      partOfSpeech: "noun",
+      definition: "Something placed in a historical time period where it does not belong.",
+      exampleSentence: "A wristwatch in a movie about medieval knights would be an anachronism.",
+      hints: ["Uses 'ch' for the 'k' sound: a-nach-ro-nism"]
+    },
+    {
+      word: "bureaucracy",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "byoo-ROK-ruh-see",
+      partOfSpeech: "noun",
+      definition: "A system of administration with many offices, rules, and paperwork.",
+      exampleSentence: "Filing three separate permission slips felt like unnecessary bureaucracy.",
+      hints: ["French root 'bureau' (with 'eau') followed by '-cracy'"]
+    },
+    {
+      word: "camaraderie",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "kah-muh-RAH-duh-ree",
+      partOfSpeech: "noun",
+      definition: "Mutual trust and warm friendship among people who spend time together.",
+      exampleSentence: "Years of practicing together built strong camaraderie on the soccer team.",
+      hints: ["Remember 'a' in the middle and '-erie' at the end: cam-a-ra-de-rie"]
+    },
+    {
+      word: "cardiovascular",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "kar-dee-oh-VAS-kyuh-ler",
+      partOfSpeech: "adjective",
+      definition: "Relating to the heart and the network of blood vessels.",
+      exampleSentence: "Running, swimming, and cycling are great for cardiovascular health.",
+      hints: ["Two roots: 'cardio-' (heart) + 'vascular' (vessels)"]
+    },
+    {
+      word: "carousel",
+      grade: 5,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "kair-uh-SEL",
+      partOfSpeech: "noun",
+      definition: "A merry-go-round with painted horses and seats that spin to music.",
+      exampleSentence: "The brightly painted carousel played cheerful music at the state fair.",
+      hints: ["Single 'r' and single 's', uses 'ou': car-ou-sel"]
+    },
+    {
+      word: "connoisseur",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "kon-uh-SUR",
+      partOfSpeech: "noun",
+      definition: "An expert judge in matters of taste, art, food, or music.",
+      exampleSentence: "As a true chocolate connoisseur, she could tell dark cocoa from milk.",
+      hints: ["Double 'n' AND double 's', plus '-eur': con-nois-seur"]
+    },
+    {
+      word: "crescendo",
+      grade: 5,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "kruh-SHEN-doh",
+      partOfSpeech: "noun",
+      definition: "A gradual increase in loudness in a piece of music.",
+      exampleSentence: "The brass section built a thrilling crescendo toward the song's finale.",
+      hints: ["Uses 'sc' for the 'sh' sound: cre-scen-do"]
+    },
+    {
+      word: "dilapidated",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "di-LAP-i-day-tid",
+      partOfSpeech: "adjective",
+      definition: "In a state of disrepair or ruin because of age or neglect.",
+      exampleSentence: "They restored the dilapidated wooden barn into a bright art studio.",
+      hints: ["Starts with 'di-' (not 'de-'): di-lap-i-dat-ed"]
+    },
+    {
+      word: "equilibrium",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "ee-kwuh-LIB-ree-uhm",
+      partOfSpeech: "noun",
+      definition: "A state in which opposing forces or influences are balanced.",
+      exampleSentence: "Tightrope walkers use a long pole to maintain their equilibrium.",
+      hints: ["Starts with 'equi-' + 'librium': e-qui-lib-ri-um"]
+    },
+    {
+      word: "etiquette",
+      grade: 5,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "ET-i-kit",
+      partOfSpeech: "noun",
+      definition: "The customary rules of polite behavior in society or a group.",
+      exampleSentence: "Saying thank you and waiting your turn are basic table etiquette.",
+      hints: ["Single 't' first, double 'tt' before '-e': et-i-quette"]
+    },
+    {
+      word: "exhilarate",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "ig-ZIL-uh-rayt",
+      partOfSpeech: "verb",
+      definition: "To make someone feel very happy, animated, or full of energy.",
+      exampleSentence: "Swooping down the tall roller coaster never fails to exhilarate riders.",
+      hints: ["Silent 'h' after 'x' and 'i' before 'l': ex-hil-a-rate"]
+    },
+    {
+      word: "hierarchy",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "HY-uh-rar-kee",
+      partOfSpeech: "noun",
+      definition: "A system in which people or things are ranked one above another.",
+      exampleSentence: "Honeybees live in a clear social hierarchy inside the hive.",
+      hints: ["Starts with 'hie-' ('i' before 'e') and uses 'ch' for the 'k' sound"]
+    },
+    {
+      word: "idiosyncratic",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "id-ee-oh-sin-KRAT-ik",
+      partOfSpeech: "adjective",
+      definition: "Peculiar or individual to a specific person's habits or style.",
+      exampleSentence: "The inventor kept an idiosyncratic notebook filled with backward sketches.",
+      hints: ["Starts with 'idio-' and uses 'syn-' with a 'y': id-i-o-syn-crat-ic"]
+    },
+    {
+      word: "lieutenant",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "loo-TEN-uhnt",
+      partOfSpeech: "noun",
+      definition: "An officer rank in the armed forces, police, or fire department.",
+      exampleSentence: "The fire lieutenant led the rescue crew safely through the drill.",
+      hints: ["Starts with 'lieu-' (French for place) + 'tenant': lieu-ten-ant"]
+    },
+    {
+      word: "metamorphosis",
+      grade: 5,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "met-uh-MOR-fuh-sis",
+      partOfSpeech: "noun",
+      definition: "A dramatic change in form or structure, such as a caterpillar becoming a butterfly.",
+      exampleSentence: "Science class watched the caterpillar's metamorphosis inside the chrysalis.",
+      hints: ["Uses 'ph' for the 'f' sound: met-a-mor-pho-sis"]
+    },
+    {
+      word: "miscellaneous",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "mis-uh-LAY-nee-uhs",
+      partOfSpeech: "adjective",
+      definition: "Consisting of various different kinds of items grouped together.",
+      exampleSentence: "We kept buttons, paper clips, and rubber bands in a miscellaneous drawer.",
+      hints: ["Uses 'sc', double 'l', and '-eous': mis-cel-la-ne-ous"]
+    },
+    {
+      word: "mnemonic",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "ni-MON-ik",
+      partOfSpeech: "noun",
+      definition: "A pattern of letters or words that helps you remember something.",
+      exampleSentence: "Using 'My Very Educated Mother' is a helpful mnemonic for planet order.",
+      hints: ["Starts with a silent 'm' before 'n': mne-mon-ic"]
+    },
+    {
+      word: "reconnaissance",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "ri-KON-uh-suhns",
+      partOfSpeech: "noun",
+      definition: "Observation of an area or region to gather information.",
+      exampleSentence: "The park rangers flew a drone for reconnaissance over the forest.",
+      hints: ["Double 'n' AND double 's': re-con-nais-sance"]
+    },
+    {
+      word: "renaissance",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "REN-uh-zahnz",
+      partOfSpeech: "noun",
+      definition: "A revival or renewed interest in art, literature, and learning.",
+      exampleSentence: "Leonardo da Vinci painted and invented during the European Renaissance.",
+      hints: ["Single 'n' first, double 's' before '-ance': ren-ais-sance"]
+    },
+    {
+      word: "rendezvous",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "RON-day-voo",
+      partOfSpeech: "noun",
+      definition: "A meeting at an agreed time and place.",
+      exampleSentence: "The hikers planned a midday rendezvous at the wooden trailhead sign.",
+      hints: ["French origin with silent 'z' and 's': ren-dez-vous"]
+    },
+    {
+      word: "turquoise",
+      grade: 6,
+      difficulty: "stretch",
+      points: 25,
+      phonetic: "TUR-kwoyz",
+      partOfSpeech: "noun",
+      definition: "A greenish-blue gemstone or bright blue-green color.",
+      exampleSentence: "The shallow tropical lagoon glowed a brilliant shade of turquoise.",
+      hints: ["Uses 'qu' and '-oise' at the end: tur-quoise"]
     }
   ];
 
@@ -1368,7 +2028,7 @@
   async function loadExternalWordBank() {
     if (window.location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/word_bank.json', { cache: 'no-cache' });
+      const res = await fetch('data/word_bank.json?v=6', { cache: 'no-cache' });
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data)) {
