@@ -1430,6 +1430,201 @@ body {
   margin: 0;
 }
 
+/* ================= My School List (Custom Words) ================= */
+.custom-words-section {
+  border-top: 1px solid var(--border);
+  padding-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.custom-words-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.custom-words-header .modal-section-heading {
+  margin: 0;
+}
+
+.custom-words-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.custom-words-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.link-danger-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.15rem 0.35rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--error);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.link-danger-btn:hover:not(:disabled) {
+  background: var(--error-bg);
+}
+
+.link-danger-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.custom-words-paste-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.custom-words-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  resize: vertical;
+  min-height: 48px;
+}
+
+.custom-words-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+
+.primary-btn {
+  appearance: none;
+  border: none;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.small-btn {
+  font-size: 0.86rem;
+  padding: 0.5rem 0.9rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.focus-custom-btn {
+  appearance: none;
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.focus-custom-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.focus-custom-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.focus-custom-btn.active {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+  box-shadow: 0 0 0 1px var(--warn-border);
+}
+
+.custom-words-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.custom-words-empty {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.custom-word-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.custom-word-chip.mastered {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.chip-remove-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip-remove-btn:hover {
+  opacity: 1;
+  background: var(--error-bg);
+  color: var(--error);
+}
+
 .add-profile-form {
   border-top: 1px solid var(--border);
   padding-top: 0.9rem;
@@ -1535,5 +1730,14 @@ body {
 
   .add-profile-row {
     grid-template-columns: 1fr;
+  }
+
+  .custom-words-paste-row {
+    flex-direction: column;
+  }
+
+  .small-btn {
+    width: 100%;
+    padding: 0.6rem 0.9rem;
   }
 }

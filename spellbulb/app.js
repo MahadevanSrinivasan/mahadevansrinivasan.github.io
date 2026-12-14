@@ -1770,6 +1770,13 @@
     weeklyPacksSection: document.getElementById('weekly-packs-section'),
     weeklyPacksHeading: document.getElementById('weekly-packs-heading'),
     weeklyPacksList: document.getElementById('weekly-packs-list'),
+    customWordsSection: document.getElementById('custom-words-section'),
+    customWordsCount: document.getElementById('custom-words-count'),
+    clearCustomWordsBtn: document.getElementById('clear-custom-words-btn'),
+    customWordsInput: document.getElementById('custom-words-input'),
+    addCustomWordsBtn: document.getElementById('add-custom-words-btn'),
+    focusCustomBtn: document.getElementById('focus-custom-btn'),
+    customWordsChips: document.getElementById('custom-words-chips'),
     addProfileForm: document.getElementById('add-profile-form'),
     newProfileName: document.getElementById('new-profile-name'),
     newProfileLevel: document.getElementById('new-profile-level'),
@@ -1810,6 +1817,10 @@
   };
 
   function isPrereaderMode() {
+    const prof = getActiveProfile();
+    if (prof && prof.focusCustomOnly && Array.isArray(prof.customWords) && prof.customWords.length > 0) {
+      return false;
+    }
     return state.ageMode === 'age4_5' && state.age4SubMode !== 'typing';
   }
 
@@ -1826,7 +1837,9 @@
         streak: 0,
         wordStats: {},
         enabledPacks: [],
-        knownPacks: []
+        knownPacks: [],
+        customWords: [],
+        focusCustomOnly: false
       },
       {
         id: 'p_age4_5',
@@ -1839,7 +1852,9 @@
         streak: 0,
         wordStats: {},
         enabledPacks: [],
-        knownPacks: []
+        knownPacks: [],
+        customWords: [],
+        focusCustomOnly: false
       }
     ];
   }
@@ -1884,6 +1899,19 @@
     const knownPacks = Array.isArray(base.knownPacks)
       ? Array.from(new Set(base.knownPacks.filter((id) => typeof id === 'string' && id.trim())))
       : [];
+    const customWords = [];
+    const seenCustom = new Set();
+    if (Array.isArray(base.customWords)) {
+      base.customWords.forEach((w) => {
+        if (typeof w !== 'string') return;
+        const clean = w.trim().toLowerCase();
+        if (/^[a-z][a-z'-]{1,29}$/.test(clean) && !seenCustom.has(clean)) {
+          seenCustom.add(clean);
+          customWords.push(clean);
+        }
+      });
+    }
+    const focusCustomOnly = Boolean(base.focusCustomOnly) && customWords.length > 0;
     const idStr = typeof base.id === 'string' && base.id.trim()
       ? base.id.trim()
       : ('p_' + (fallbackIdx || 0) + '_' + Date.now());
@@ -1899,7 +1927,9 @@
       streak: streakNum,
       wordStats: wordStats,
       enabledPacks: enabledPacks,
-      knownPacks: knownPacks
+      knownPacks: knownPacks,
+      customWords: customWords,
+      focusCustomOnly: focusCustomOnly
     };
   }
 
@@ -1981,12 +2011,112 @@
     return result;
   }
 
+  function parseCustomWordsInput(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return [];
+    const tokens = raw.split(/[\s,;]+/);
+    const seen = new Set();
+    const result = [];
+    tokens.forEach((tok) => {
+      if (!tok) return;
+      const cleaned = tok
+        .replace(/^(?:\d+[.)]+|[•*"'“”‘’(\[-])+/, '')
+        .replace(/[^a-zA-Z]+$/, '')
+        .toLowerCase();
+      if (/^[a-z][a-z'-]{1,29}$/.test(cleaned) && !seen.has(cleaned)) {
+        seen.add(cleaned);
+        result.push(cleaned);
+      }
+    });
+    return result;
+  }
+
+  function findRichWordEntryAnywhere(wordKey) {
+    const clean = (wordKey || '').trim().toLowerCase();
+    if (!clean) return null;
+
+    const banks = [state.wordBank, EMBEDDED_WORD_BANK, AGE_4_5_WORD_BANK];
+    for (let b = 0; b < banks.length; b++) {
+      const list = banks[b];
+      if (!Array.isArray(list)) continue;
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        if (entry && typeof entry.word === 'string' && entry.word.trim().toLowerCase() === clean) {
+          return entry;
+        }
+      }
+    }
+
+    const packs = Array.isArray(state.weeklyPacks) ? state.weeklyPacks : [];
+    for (let p = 0; p < packs.length; p++) {
+      const pack = packs[p];
+      if (!pack) continue;
+      const lists = [pack.age8_9, pack.age4_5];
+      for (let l = 0; l < lists.length; l++) {
+        const arr = lists[l];
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const entry = arr[i];
+          if (entry && typeof entry.word === 'string' && entry.word.trim().toLowerCase() === clean) {
+            return entry;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function buildCustomWordEntry(word, profile) {
+    const clean = (word || '').trim().toLowerCase();
+    if (!clean) return null;
+    const prof = profile || getActiveProfile();
+    const profTier = prof && prof.tier && TIER_POINTS[prof.tier] ? prof.tier : 'easy';
+    const rich = findRichWordEntryAnywhere(clean);
+    if (rich) {
+      return normalizeWordEntry(rich, { isCustomWord: true });
+    }
+    return {
+      word: clean,
+      grade: 3,
+      difficulty: profTier,
+      points: 15,
+      phonetic: '',
+      partOfSpeech: '',
+      definition: '',
+      exampleSentence: '',
+      hints: [clean.length + ' letters · starts with "' + clean.charAt(0).toUpperCase() + '"'],
+      isCustomWord: true
+    };
+  }
+
   function getWordBankForProfile(profile) {
     const prof = profile || getActiveProfile();
     const baseBank = prof.ageMode === 'age4_5' ? AGE_4_5_WORD_BANK : state.wordBank;
     const weeklyWords = getWeeklyWordsForProfile(prof);
-    if (weeklyWords.length === 0) return baseBank;
-    return baseBank.concat(weeklyWords);
+    const combined = weeklyWords.length > 0 ? baseBank.concat(weeklyWords) : baseBank.slice();
+    const customList = Array.isArray(prof.customWords) ? prof.customWords : [];
+    if (customList.length === 0) return combined;
+
+    const customSet = new Set(customList.map((w) => String(w || '').trim().toLowerCase()).filter(Boolean));
+    const seen = new Set();
+    const result = combined.map((entry) => {
+      const key = entry.word.toLowerCase();
+      seen.add(key);
+      if (customSet.has(key)) {
+        return Object.assign({}, entry, { isCustomWord: true });
+      }
+      return entry;
+    });
+
+    customList.forEach((w) => {
+      const key = String(w || '').trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      const built = buildCustomWordEntry(key, prof);
+      if (built) result.push(built);
+    });
+
+    return result;
   }
 
   function getActiveWordBank() {
@@ -2324,7 +2454,7 @@
   async function loadExternalWordBank() {
     if (window.location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/word_bank.json?v=7', { cache: 'no-cache' });
+      const res = await fetch('data/word_bank.json?v=8', { cache: 'no-cache' });
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -2364,7 +2494,7 @@
   async function loadWeeklyPacks() {
     if (window.location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/weekly_packs.json?v=7', { cache: 'no-cache' });
+      const res = await fetch('data/weekly_packs.json?v=8', { cache: 'no-cache' });
       if (res.ok) {
         const data = await res.json();
         const parsed = parseWeeklyPacksPayload(data);
@@ -2374,22 +2504,6 @@
       }
     } catch (_) {
       // Cached or offline packs remain active
-    }
-
-    // In the Android WebView (appassets.androidplatform.net), also pull static OTA weekly drops from theshybulb.com
-    if (window.location && window.location.hostname === 'appassets.androidplatform.net') {
-      try {
-        const otaRes = await fetch('https://theshybulb.com/spellbulb/data/weekly_packs.json', { cache: 'no-cache' });
-        if (otaRes.ok) {
-          const otaData = await otaRes.json();
-          const otaParsed = parseWeeklyPacksPayload(otaData);
-          if (otaParsed.length > 0) {
-            applyLoadedWeeklyPacks(mergeWeeklyPackLists(state.weeklyPacks, otaParsed));
-          }
-        }
-      } catch (_) {
-        // Offline or unreachable — bundled/cached weekly packs remain active
-      }
     }
   }
 
@@ -3222,7 +3336,7 @@
       const key = w.word.toLowerCase();
       const st = stats[key];
       if (!st) {
-        if (w.isWeekly) unseenWeekly.push(w);
+        if (w.isCustomWord || w.isWeekly) unseenWeekly.push(w);
         else unseenBase.push(w);
       } else if (st.box === 0) {
         boxZero.push(w);
@@ -3256,7 +3370,7 @@
     const dueCandidates = bank.filter((w) => {
       const key = w.word.toLowerCase();
       const wTierIdx = TIER_ORDER.indexOf(w.difficulty);
-      if (curTierIdx >= 0 && wTierIdx > curTierIdx) return false;
+      if (!w.isCustomWord && curTierIdx >= 0 && wTierIdx > curTierIdx) return false;
       return isWordDue(prof, key, now);
     });
     dueCandidates.sort((a, b) => {
@@ -3365,9 +3479,69 @@
     });
   }
 
+  function pickCustomFocusRound(prof, count) {
+    const p = prof || getActiveProfile();
+    const stats = p.wordStats && typeof p.wordStats === 'object' ? p.wordStats : {};
+    const now = Date.now();
+    const customList = Array.isArray(p.customWords) ? p.customWords : [];
+    const entries = [];
+    const seen = new Set();
+
+    customList.forEach((w) => {
+      const clean = String(w || '').trim().toLowerCase();
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      const entry = buildCustomWordEntry(clean, p);
+      if (entry) {
+        entries.push(Object.assign({}, entry, { bucket: 'custom' }));
+      }
+    });
+
+    const boxZero = [];
+    const dueOther = [];
+    const fresh = [];
+    const mastered = [];
+
+    shuffleArray(entries).forEach((entry) => {
+      const st = stats[entry.word];
+      if (!st) {
+        fresh.push(entry);
+      } else if (st.box === 0) {
+        boxZero.push(entry);
+      } else if (typeof st.nextReviewAt === 'number' && st.nextReviewAt <= now) {
+        dueOther.push(entry);
+      } else {
+        mastered.push(entry);
+      }
+    });
+
+    dueOther.sort((a, b) => {
+      const sa = stats[a.word];
+      const sb = stats[b.word];
+      const na = sa && typeof sa.nextReviewAt === 'number' ? sa.nextReviewAt : 0;
+      const nb = sb && typeof sb.nextReviewAt === 'number' ? sb.nextReviewAt : 0;
+      return na - nb;
+    });
+
+    mastered.sort((a, b) => {
+      const sa = stats[a.word];
+      const sb = stats[b.word];
+      const la = sa && typeof sa.lastSeen === 'number' ? sa.lastSeen : 0;
+      const lb = sb && typeof sb.lastSeen === 'number' ? sb.lastSeen : 0;
+      return la - lb;
+    });
+
+    const ordered = boxZero.concat(dueOther, fresh, mastered);
+    const cap = typeof count === 'number' && count > 0 ? count : ROUND_LENGTH;
+    return shuffleArray(ordered.slice(0, cap));
+  }
+
   function startRound(customWordList) {
+    const prof = getActiveProfile();
     if (Array.isArray(customWordList) && customWordList.length > 0) {
       state.roundWords = [...customWordList];
+    } else if (prof && prof.focusCustomOnly && Array.isArray(prof.customWords) && prof.customWords.length > 0) {
+      state.roundWords = pickCustomFocusRound(prof, ROUND_LENGTH);
     } else if (isPrereaderMode()) {
       state.roundWords = pickPrereaderRoundItems(state.tier, ROUND_LENGTH);
     } else {
@@ -3514,7 +3688,9 @@
       ? true
       : tierMastered >= Math.ceil(tierWords.length * 0.5);
 
+    const isCustomFocus = Boolean(prof && prof.focusCustomOnly && Array.isArray(prof.customWords) && prof.customWords.length > 0);
     if (
+      !isCustomFocus &&
       totalWords >= 8 &&
       accuracyPct >= 80 &&
       meetsMasteryGate &&
@@ -3759,7 +3935,9 @@
       streak: 0,
       wordStats: {},
       enabledPacks: allPackIds.slice(),
-      knownPacks: allPackIds.slice()
+      knownPacks: allPackIds.slice(),
+      customWords: [],
+      focusCustomOnly: false
     };
 
     state.profiles.push(newProfile);
@@ -3790,6 +3968,156 @@
     savePersistedState();
     updateTopBar();
     renderProfileModal();
+  }
+
+  function addCustomWordsToProfile(rawText) {
+    const words = parseCustomWordsInput(rawText);
+    if (words.length === 0) return 0;
+    const prof = getActiveProfile();
+    if (!Array.isArray(prof.customWords)) prof.customWords = [];
+    if (!prof.wordStats || typeof prof.wordStats !== 'object') prof.wordStats = {};
+
+    const existing = new Set(prof.customWords.map((w) => w.toLowerCase()));
+    let addedCount = 0;
+    words.forEach((w) => {
+      if (!existing.has(w)) {
+        existing.add(w);
+        prof.customWords.push(w);
+        addedCount += 1;
+      }
+      if (!prof.wordStats[w]) {
+        prof.wordStats[w] = {
+          box: 0,
+          attempts: 0,
+          correct: 0,
+          streak: 0,
+          lastSeen: 0,
+          nextReviewAt: 0
+        };
+      }
+    });
+
+    savePersistedState();
+    updateTopBar();
+    renderProfileModal();
+    if (prof.focusCustomOnly || state.roundWords.length === 0) {
+      startRound();
+    } else {
+      state.packsDirtyInModal = true;
+    }
+    return addedCount;
+  }
+
+  function removeCustomWordFromProfile(word) {
+    const clean = (word || '').trim().toLowerCase();
+    if (!clean) return;
+    const prof = getActiveProfile();
+    if (!Array.isArray(prof.customWords)) prof.customWords = [];
+    const prevLen = prof.customWords.length;
+    prof.customWords = prof.customWords.filter((w) => w.toLowerCase() !== clean);
+    if (prof.customWords.length === prevLen) return;
+
+    const wasFocused = Boolean(prof.focusCustomOnly);
+    if (prof.customWords.length === 0) {
+      prof.focusCustomOnly = false;
+    }
+    savePersistedState();
+    updateTopBar();
+    renderProfileModal();
+    if (wasFocused) {
+      startRound();
+    } else {
+      state.packsDirtyInModal = true;
+    }
+  }
+
+  function clearCustomWordsFromProfile() {
+    const prof = getActiveProfile();
+    const hadWords = Array.isArray(prof.customWords) && prof.customWords.length > 0;
+    const wasFocused = Boolean(prof.focusCustomOnly);
+    prof.customWords = [];
+    prof.focusCustomOnly = false;
+    if (!hadWords && !wasFocused) return;
+    savePersistedState();
+    updateTopBar();
+    renderProfileModal();
+    if (wasFocused) {
+      startRound();
+    } else {
+      state.packsDirtyInModal = true;
+    }
+  }
+
+  function toggleFocusCustomOnly() {
+    const prof = getActiveProfile();
+    const list = Array.isArray(prof.customWords) ? prof.customWords : [];
+    if (list.length === 0) {
+      prof.focusCustomOnly = false;
+      savePersistedState();
+      renderProfileModal();
+      if (dom.customWordsInput) {
+        dom.customWordsInput.focus();
+      }
+      return;
+    }
+    prof.focusCustomOnly = !prof.focusCustomOnly;
+    savePersistedState();
+    updateTopBar();
+    renderProfileModal();
+    startRound();
+  }
+
+  function renderCustomWordsSection(activeProf) {
+    const customWords = Array.isArray(activeProf.customWords) ? activeProf.customWords : [];
+    const isFocused = Boolean(activeProf.focusCustomOnly) && customWords.length > 0;
+
+    if (dom.customWordsCount) {
+      dom.customWordsCount.textContent = customWords.length === 1 ? '1 word' : (customWords.length + ' words');
+    }
+    if (dom.clearCustomWordsBtn) {
+      dom.clearCustomWordsBtn.disabled = customWords.length === 0;
+    }
+    if (dom.focusCustomBtn) {
+      dom.focusCustomBtn.classList.toggle('active', isFocused);
+      dom.focusCustomBtn.setAttribute('aria-pressed', isFocused ? 'true' : 'false');
+      dom.focusCustomBtn.disabled = customWords.length === 0;
+      dom.focusCustomBtn.textContent = isFocused
+        ? '🎯 Practicing Only My List (ON)'
+        : '🎯 Practice Only My List';
+    }
+    if (dom.customWordsChips) {
+      dom.customWordsChips.innerHTML = '';
+      if (customWords.length === 0) {
+        const emptyMsg = document.createElement('p');
+        emptyMsg.className = 'custom-words-empty';
+        emptyMsg.textContent = 'No school words added yet. Paste a list above to practice.';
+        dom.customWordsChips.appendChild(emptyMsg);
+      } else {
+        customWords.forEach((word) => {
+          const chip = document.createElement('span');
+          chip.className = isWordMastered(activeProf, word)
+            ? 'custom-word-chip mastered'
+            : 'custom-word-chip';
+          chip.dataset.word = word;
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'custom-word-chip-text';
+          textSpan.textContent = word;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'chip-remove-btn';
+          removeBtn.dataset.word = word;
+          removeBtn.textContent = '✕';
+          removeBtn.title = 'Remove ' + word;
+          removeBtn.setAttribute('aria-label', 'Remove ' + word);
+
+          chip.appendChild(textSpan);
+          chip.appendChild(removeBtn);
+          dom.customWordsChips.appendChild(chip);
+        });
+      }
+    }
   }
 
   function renderProfileModal() {
@@ -3918,6 +4246,8 @@
         dom.weeklyPacksList.appendChild(labelEl);
       });
     }
+
+    renderCustomWordsSection(activeProf);
   }
 
   function openProfileModal() {
@@ -3998,6 +4328,41 @@
         }
         createProfile(nameVal, state.selectedNewAvatar, levelVal);
         if (dom.newProfileName) dom.newProfileName.value = '';
+      });
+    }
+
+    if (dom.addCustomWordsBtn) {
+      dom.addCustomWordsBtn.addEventListener('click', () => {
+        const raw = dom.customWordsInput ? dom.customWordsInput.value : '';
+        if (!raw || !raw.trim()) {
+          if (dom.customWordsInput) dom.customWordsInput.focus();
+          return;
+        }
+        addCustomWordsToProfile(raw);
+        if (dom.customWordsInput) dom.customWordsInput.value = '';
+      });
+    }
+
+    if (dom.clearCustomWordsBtn) {
+      dom.clearCustomWordsBtn.addEventListener('click', () => {
+        clearCustomWordsFromProfile();
+      });
+    }
+
+    if (dom.focusCustomBtn) {
+      dom.focusCustomBtn.addEventListener('click', () => {
+        toggleFocusCustomOnly();
+      });
+    }
+
+    if (dom.customWordsChips) {
+      dom.customWordsChips.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.chip-remove-btn') : null;
+        if (!btn) return;
+        const word = btn.dataset ? btn.dataset.word : '';
+        if (word) {
+          removeCustomWordFromProfile(word);
+        }
       });
     }
 
@@ -4161,11 +4526,20 @@
     }
   }
 
-  // Expose LCS alignment & Pre-Reader helpers for automated verification
+  // Expose LCS alignment, Pre-Reader & Custom Words helpers for automated verification
   window.SpellBulbApp = {
     computeLcsAlignment,
     buildPrereaderItem,
     pickPrereaderRoundItems,
+    parseCustomWordsInput,
+    addCustomWordsToProfile,
+    removeCustomWordFromProfile,
+    clearCustomWordsFromProfile,
+    buildCustomWordEntry,
+    toggleFocusCustomOnly,
+    startRound,
+    getActiveProfile,
+    getWordBankForProfile,
     getState: () => state
   };
 
